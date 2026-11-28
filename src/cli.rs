@@ -58,6 +58,7 @@ fn pick(names: &[(String, String)], sel: &str) -> Option<usize> {
     names.iter().position(|(name, label)| name.to_lowercase() == s || (!label.is_empty() && label.to_lowercase() == s))
 }
 
+/// Écran désigné en ligne de commande, ou l'erreur à afficher.
 fn find(mons: &[display::Monitor], screens: &BTreeMap<String, store::Screen>, sel: &str) -> Res<display::Monitor> {
     let names: Vec<(String, String)> = mons.iter().map(|m| (m.name.clone(), screens.get(&m.key).map(|s| s.name.clone()).unwrap_or_default())).collect();
     pick(&names, sel).map(|i| mons[i].clone()).ok_or_else(|| tr!("Écran « {sel} » introuvable", "Display “{sel}” not found"))
@@ -198,6 +199,7 @@ pub(crate) fn print_state() {
     let _ = writeln!(std::io::stdout(), "{}", serde_json::to_string_pretty(&state).unwrap_or_default());
 }
 
+/// État pour `--json` : écrans numérotés comme dans la fenêtre, avec leur nom du panneau, et profils.
 fn state_json(s: &store::Store, mons: &[display::Monitor], sig: &str) -> serde_json::Value {
     let monitors: Vec<serde_json::Value> = mons
         .iter()

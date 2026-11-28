@@ -84,7 +84,9 @@ Chaque modification d'affichage passe par `act()` : capture de l'état d'avant, 
 
 L'installation passe par `cmd /c` : l'installateur NSIS (`/S` silencieux ou `/P` progression seule, `/UPDATE`, et `/FRESH` pour repartir de zéro), puis MonitorMG relancé, même si l'installation a échoué. MonitorMG se ferme aussitôt ; l'installateur, qui ferme sinon l'application par son chemin (Restart Manager), remplace les fichiers. `/FRESH` est traité par `windows/hooks.nsh` après l'installation : il efface `%APPDATA%\MonitorMG`. L'édition portable ne se met pas à jour seule : elle ouvre la page de la version.
 
-Essai complet sans toucher à la version installée : une « MonitorMG Essai » compilée avec `MONITORMG_UPDATES=http://127.0.0.1:4600` (serveur local qui imite les releases), `MONITORMG_DATA="MonitorMG Essai"` (son propre dossier de données) et `TAURI_CONFIG={"identifier":"app.monitormg.essai","productName":"MonitorMG Essai","mainBinaryName":"MonitorMGEssai","version":"X.Y.Z"}`. Les hooks NSIS utilisent `${PRODUCTNAME}` : ses données et son lancement avec Windows sont les siens.
+Essai complet sans toucher à la version installée : une « MonitorMG Essai » compilée avec `MONITORMG_UPDATES=http://127.0.0.1:4600` (serveur local qui imite les releases) et `MONITORMG_DATA="MonitorMG Essai"` (son propre dossier de données), par `node_modules/.bin/tauri build --config '{"identifier":"app.monitormg.essai","productName":"MonitorMG Essai","mainBinaryName":"MonitorMGEssai","version":"X.Y.Z"}'`, avec un `CARGO_TARGET_DIR` temporaire pour ne rien mélanger à `target/`. Tauri CLI ignore la variable `TAURI_CONFIG`. Son identifiant propre en fait une instance unique distincte de `app.monitormg`, et les hooks NSIS utilisent `${PRODUCTNAME}` : ses données et son lancement avec Windows sont les siens.
+
+Pour piloter la fenêtre d'une copie lancée hors de `target/`, `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` ouvre WebView2 au protocole CDP.
 
 ### Données
 
@@ -93,12 +95,12 @@ Essai complet sans toucher à la version installée : une « MonitorMG Essai » 
 ## Commandes
 
 ```
-cargo test                     # 35 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
+cargo test                     # 54 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
 cargo test -- --ignored        # test réel de la luminosité, écran par écran (modifie puis rétablit)
 cargo clippy --all-targets     # aucun avertissement attendu, lints de verrous compris
 cargo audit                    # vulnérabilités connues des dépendances
 npm ci && npm run test:ui      # tests de l'interface (node --test)
-node dev/serve.js ui 4517      # aperçu de l'interface dans un navigateur, avec un faux backend (dev/mock.js) ; ?lang=en pour l'anglais, ?update=2.3.0&step=ready pour une mise à jour, &portable=1
+node dev/serve.js ui 4517      # aperçu de l'interface dans un navigateur, avec un faux backend (dev/mock.js) ; ?s=dock, desk ou clone pour les écrans, &empty=1 sans profil, &lang=en pour l'anglais, &update=2.3.0&step=ready pour une mise à jour, &portable=1
 node dev/captures.js           # captures d'écran du README (docs/screenshots/) depuis cet aperçu ; nécessite Playwright et les polices Segoe
 node scripts/release.mjs       # installateur, édition portable et SHA256SUMS.txt dans dist/, avec la version de Tauri CLI figée par package-lock.json
 ```

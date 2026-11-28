@@ -35,6 +35,7 @@ pub struct Entry {
     pub undo: bool,
 }
 
+/// Dossier du journal, dans le dossier des données.
 pub fn dir() -> PathBuf {
     crate::store::data_dir().join("logs")
 }
@@ -43,10 +44,13 @@ fn file() -> PathBuf {
     dir().join("activite.jsonl")
 }
 
+/// Consigne une entrée ; la renvoie pour la transmettre à l'interface.
 pub fn write(level: Level, source: &str, text: &str) -> Entry {
     write_with(level, source, text, false)
 }
 
+/// `write`, avec `undo` : modification annulable au moment où elle est faite. Au-delà de
+/// `MAX`, le fichier passe en `.1.jsonl` et un nouveau commence.
 pub fn write_with(level: Level, source: &str, text: &str, undo: bool) -> Entry {
     let at = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
     let e = Entry { at, level, source: source.into(), text: text.into(), undo };
@@ -58,8 +62,7 @@ pub fn write_with(level: Level, source: &str, text: &str, undo: bool) -> Entry {
     if let (Ok(mut out), Ok(line)) = (OpenOptions::new().create(true).append(true).open(&f), serde_json::to_string(&e)) {
         // Une seule écriture par ligne : deux threads (ou le processus d'un raccourci
         // bureau) ne peuvent pas entremêler leurs lignes.
-        let _ = out.write_all(format!("{line}
-").as_bytes());
+        let _ = out.write_all(format!("{line}\n").as_bytes());
     }
     e
 }

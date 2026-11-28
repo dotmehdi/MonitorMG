@@ -1,5 +1,9 @@
-//! Profils enregistrés (%APPDATA%\MonitorMG\config.json) et petites intégrations
-//! Windows : raccourcis bureau, couleur d'accent, thème de la barre des tâches, langue.
+//! Réglages enregistrés dans `config.json` (%APPDATA%\MonitorMG, ou `data\` à côté de
+//! l'exécutable en édition portable), réparés à la lecture : profils et leurs déclencheurs,
+//! préférences de chaque écran rangées sous son identité (`here`, `screen`, `screen_mut`),
+//! panneau, luminosité selon l'heure, identification, mises à jour. Et les petites
+//! intégrations Windows : raccourcis bureau, couleur d'accent, thème de la barre des
+//! tâches, langue, boîte de message.
 
 use crate::display::{self, Range, Res, Snapshot, Tile};
 use serde::de::DeserializeOwned;
@@ -82,6 +86,7 @@ pub const EXTRAS: [&str; 4] = ["scale", "hdr", "brightness", WINDOWS];
 pub const WINDOWS: &str = "windows";
 
 impl Profile {
+    /// Réglages facultatifs appliqués avec ce profil.
     pub fn extras(&self) -> display::Extras {
         let on = |k: &str| !self.exclude.contains(k);
         display::Extras { scale: on("scale"), hdr: on("hdr"), brightness: on("brightness") }
@@ -241,6 +246,7 @@ impl Screen {
         self.caps.get(&code).is_some_and(|v| !v.is_empty())
     }
 
+    /// Réglages du moteur tirés de ces préférences.
     pub fn tune(&self) -> display::Tune {
         display::Tune { vcp: self.brightness_code(), range: self.range, blocked: self.blocked }
     }
@@ -373,6 +379,7 @@ impl Default for Panel {
 }
 
 impl Panel {
+    /// Pas des raccourcis de luminosité ramené entre 1 et 50 %.
     pub fn checked(mut self) -> Self {
         self.step = self.step.clamp(1, 50);
         self
@@ -482,6 +489,7 @@ fn portable_root() -> Option<PathBuf> {
     dir.join("portable").is_file().then_some(dir)
 }
 
+/// Édition portable : un fichier `portable` à côté de l'exécutable.
 pub fn portable() -> bool {
     portable_root().is_some()
 }
@@ -502,13 +510,15 @@ fn file() -> PathBuf {
 }
 
 impl Store {
+    /// Lit `config.json`. Absent : réglages par défaut. Illisible : mis de côté sous un nom daté,
+    /// jamais écrasé, puis réglages par défaut. Lisible : valeurs remises dans les bornes.
     pub fn load() -> Self {
         let f = file();
         let Ok(text) = fs::read_to_string(&f) else { return Self::default() };
         let s: Store = serde_json::from_str(&text).unwrap_or_else(|e| {
             // Fichier abîmé : on le met de côté, daté, plutôt que de l'écraser au prochain enregistrement.
-            let ms = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
-            let _ = fs::rename(&f, f.with_file_name(format!("config-{ms}.bak.json")));
+            let secs = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
+            let _ = fs::rename(&f, f.with_file_name(format!("config-{secs}.bak.json")));
             crate::journal::write(crate::journal::Level::Error, t("Système", "System"), &tr!("Configuration illisible, mise de côté : {e}", "Unreadable configuration, set aside: {e}"));
             Self::default()
         });
@@ -531,6 +541,8 @@ impl Store {
         self
     }
 
+    /// Écrit dans un fichier temporaire, puis le renomme : un arrêt pendant l'écriture ne laisse
+    /// jamais un `config.json` à moitié écrit.
     pub fn save(&self) -> Res<()> {
         let f = file();
         let tmp = f.with_extension("tmp");
@@ -546,13 +558,24 @@ impl Store {
         self.here.get(key).cloned().unwrap_or_else(|| key.to_string())
     }
 
+    /// Préférences de l'écran branché sur ce connecteur, s'il en a.
     pub fn screen(&self, key: &str) -> Option<&Screen> {
         self.screens.get(&self.id(key))
     }
 
+    /// Préférences de l'écran branché sur ce connecteur, créées au besoin.
     pub fn screen_mut(&mut self, key: &str) -> &mut Screen {
         let id = self.id(key);
         self.screens.entry(id).or_default()
+    }
+
+    /// Refuse une clé qui ne désigne pas un écran branché : une clé venue de l'interface
+    /// créerait sinon, par `screen_mut`, des préférences pour un écran qui n'existe pas.
+    pub fn plugged(&self, key: &str) -> Res<()> {
+        match self.here.contains_key(key) {
+            true => Ok(()),
+            false => Err(t("Écran introuvable", "Display not found").into()),
+        }
     }
 
     /// Préférences des écrans branchés, par clé de connecteur.
@@ -560,6 +583,7 @@ impl Store {
         self.here.iter().filter_map(|(k, id)| Some((k.clone(), self.screens.get(id)?.clone()))).collect()
     }
 
+    /// Profil d'identifiant `id`, ou l'erreur à montrer.
     pub fn get_mut(&mut self, id: &str) -> Res<&mut Profile> {
         self.profiles.iter_mut().find(|p| p.id == id).ok_or_else(|| t("Profil introuvable", "Profile not found").into())
     }
@@ -628,6 +652,7 @@ fn reg<T: Default>(key: PCWSTR, value: PCWSTR, kind: REG_ROUTINE_FLAGS) -> Optio
     reg_in(HKEY_CURRENT_USER, key, value, kind)
 }
 
+/// Valeur de registre lue dans un `T` de taille fixe ; `None` si elle manque ou ne tient pas.
 fn reg_in<T: Default>(root: HKEY, key: PCWSTR, value: PCWSTR, kind: REG_ROUTINE_FLAGS) -> Option<T> {
     let mut v = T::default();
     let mut size = std::mem::size_of::<T>() as u32;
@@ -664,6 +689,7 @@ pub fn t(fr: &'static str, en: &'static str) -> &'static str {
     }
 }
 
+/// Barre des tâches claire : l'icône de notification prend son glyphe foncé.
 pub fn light_taskbar() -> bool {
     reg::<u32>(w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"), w!("SystemUsesLightTheme"), RRF_RT_REG_DWORD)
         == Some(1)
@@ -679,6 +705,7 @@ pub fn accent() -> (String, String) {
     }
 }
 
+/// Boîte de message, pour ce qui doit rester visible hors de la fenêtre.
 pub fn alert(msg: &str) {
     unsafe { MessageBoxW(None, &HSTRING::from(msg), w!("MonitorMG"), MB_OK | MB_ICONWARNING) };
 }

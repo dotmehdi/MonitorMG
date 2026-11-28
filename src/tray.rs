@@ -15,11 +15,13 @@ pub(crate) const TRAY_ICONS: [(&str, &[u8], &[u8]); 5] = [
     ("pastille", include_bytes!("../icons/tray/pastille.png"), include_bytes!("../icons/tray/pastille.png")),
 ];
 
+/// Icône choisie ; celle par défaut si le fichier en nomme une inconnue.
 pub(crate) fn tray_name(app: &AppHandle) -> &'static str {
     let chosen = store(app).tray.clone();
     TRAY_ICONS.iter().find(|i| i.0 == chosen).unwrap_or(&TRAY_ICONS[0]).0
 }
 
+/// Glyphe de l'icône assorti à la barre des tâches : clair sur une barre sombre, foncé sur une claire.
 pub(crate) fn tray_icon(app: &AppHandle) -> Image<'static> {
     let name = tray_name(app);
     let (_, light, dark) = TRAY_ICONS.iter().find(|i| i.0 == name).unwrap_or(&TRAY_ICONS[0]);
@@ -39,6 +41,8 @@ pub(crate) struct MenuData {
 }
 
 impl MenuData {
+/// Écrans, profils (le profil actuel reconnu à sa signature), annulation et raccourci,
+/// copiés sous des verrous aussitôt relâchés.
     pub(crate) fn read(app: &AppHandle) -> Self {
         let sig = display::signature().unwrap_or_default();
         let (profiles, off_key) = {
@@ -64,6 +68,7 @@ pub(crate) fn changed(app: &AppHandle) {
     let _ = tx.send(());
 }
 
+/// Reconstruit l'icône et le menu, seulement si leur empreinte a changé (`SHOWN`).
 fn refresh_tray(app: &AppHandle) {
     let Some(tray) = app.tray_by_id("tray") else { return };
     let data = MenuData::read(app);
@@ -78,6 +83,9 @@ fn refresh_tray(app: &AppHandle) {
     }
 }
 
+/// Menu de la zone de notification : profils (cochés s'ils sont actifs, avec leur raccourci),
+/// Annuler, un sous-menu par écran (luminosité par paliers, résolution, fréquence, principal,
+/// désactiver), projection, identification, extinction. Tout vient de `MenuData`.
 pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry>> {
     let mut menu = MenuBuilder::new(app);
     if d.profiles.is_empty() {
@@ -165,6 +173,8 @@ pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry
         .build()
 }
 
+/// Action d'un élément du menu, sur un thread à part. Son identifiant dit quoi faire
+/// (`res|clé|largeur|hauteur`…) ; les erreurs restent visibles (`outcome`).
 pub(crate) fn menu_action(app: &AppHandle, id: &str) {
     let mon = |key: &str| display::monitors().ok().and_then(|v| v.into_iter().find(|m| m.key == key)).ok_or(t("Écran introuvable", "Display not found").to_string());
     let parts: Vec<&str> = id.split('|').collect();

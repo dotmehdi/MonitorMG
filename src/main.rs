@@ -1,3 +1,11 @@
+//! MonitorMG : gestionnaire d'affichage pour Windows, à la place des paramètres d'affichage de
+//! Windows. Ce fichier tient les commandes appelées par l'interface, le passage obligé de toute
+//! modification d'affichage (`act` : confirmation, journal, annulation), la modification des
+//! réglages (`save_with`) et le démarrage. Le reste est rangé par module : moteur d'affichage
+//! (`display`), réglages (`store`), fenêtres (`views`), zone de notification (`tray`),
+//! raccourcis (`hotkeys`), surveillance (`watch`), automatismes (`auto`), ligne de commande
+//! (`cli`), mises à jour (`update`). Architecture et règles : docs/DEVELOPPEMENT.md.
+
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 /// Texte formaté dans la langue de l'interface : `tr!("français {x}", "English {x}")`.
@@ -74,6 +82,7 @@ enum Src {
 }
 
 impl Src {
+    /// Nom de la source dans la vue Activité et le journal.
     fn label(self) -> &'static str {
         match self {
             Src::Window => t("Fenêtre", "Window"),
@@ -183,11 +192,17 @@ static LAST_READ: Mutex<Option<Instant>> = Mutex::new(None);
 
 // ---------------------------------------------------------------- commandes
 
+/// Tout ce qu'affichent la fenêtre et le panneau, lu à chaque rafraîchissement : écrans,
+/// profils (avec le profil actuel, reconnu à sa signature), préférences de chaque écran
+/// branché, réglages. Relance au passage une lecture de la luminosité, au plus toutes les 5 s.
 #[tauri::command]
 async fn state(app: AppHandle) -> Res<View> {
     let monitors = display::monitors()?;
     read_brightness(&app, false);
     let sig = display::signature().unwrap_or_default();
+    // Noms des écrans pour les réglages des profils : ceux qu'on vient de lire, sans
+    // relancer une énumération complète par profil, réglage et écran.
+    let names: BTreeMap<&str, &str> = monitors.iter().map(|m| (m.key.as_str(), m.name.as_str())).collect();
     let (profiles, confirm, identify, hotkeys, panel, mut screens, schedule, (updates, auto_update)) = {
         let s = store(&app);
         let views = s
@@ -203,7 +218,7 @@ async fn state(app: AppHandle) -> Res<View> {
                 triggers: p.triggers.clone(),
                 extras: store::EXTRAS
                     .iter()
-                    .map(|&id| ExtraView { id, on: !p.exclude.contains(id), stored: stored(p, id) })
+                    .map(|&id| ExtraView { id, on: !p.exclude.contains(id), stored: stored(p, id, &names) })
                     .collect(),
             })
             .collect();
@@ -388,6 +403,7 @@ async fn ddc_power(app: AppHandle, key: String, on: Option<bool>) -> Res<u32> {
 #[tauri::command]
 async fn set_screen(app: AppHandle, key: String, screen: store::Screen) -> Res<store::Screen> {
     let kept = save_with(&app, |s| {
+        s.plugged(&key)?;
         let (caps, input_hotkey, model) = s.screen(&key).map(|x| (x.caps.clone(), x.input_hotkey.clone(), x.model.clone())).unwrap_or_default();
         // Le raccourci de bascule d'entrée passe par `input_hotkey`, qui l'enregistre auprès de Windows.
         let screen = store::Screen { input_hotkey, model, ..screen }.checked(caps)?;
@@ -749,10 +765,12 @@ async fn set_identify(app: AppHandle, lit: Option<u32>, dim: u32) -> Res<()> {
 
 // ---------------------------------------------------------------- logique
 
+/// État partagé de l'application.
 fn state_of(app: &AppHandle) -> &App {
     app.state::<App>().inner()
 }
 
+/// Verrou des réglages. Jamais tenu pendant un appel à Tauri : voir `save_with`.
 fn store(app: &AppHandle) -> MutexGuard<'_, store::Store> {
     lock(&state_of(app).store)
 }
@@ -815,6 +833,7 @@ fn follow_screens_alone(s: &mut store::Store, src: &str) {
     }
 }
 
+/// Entrée du journal pour des écrans rattachés à leur nouveau connecteur.
 fn rekey_text(moved: &rekey::Moved, seen: &[display::Seen]) -> String {
     let names = rekey::describe(moved, seen);
     tr!(
@@ -823,6 +842,7 @@ fn rekey_text(moved: &rekey::Moved, seen: &[display::Seen]) -> String {
     )
 }
 
+/// Plage du curseur d'un réglage du panneau ; la plage complète s'il n'en a pas.
 fn feature_range(sc: &store::Screen, code: u8) -> display::Range {
     sc.features.iter().find(|f| f.code == code).map_or(display::Range::FULL, |f| f.range)
 }
@@ -833,12 +853,14 @@ fn follow(app: &AppHandle, key: &str, pct: u32) {
     follow_with(&sc, key, pct);
 }
 
+/// `follow`, avec des préférences déjà lues (ligne de commande, sans l'application).
 fn follow_with(sc: &store::Screen, key: &str, pct: u32) {
     for f in sc.features.iter().filter(|f| f.linked && !sc.discrete(f.code) && f.code != display::VCP_POWER) {
         let _ = display::vcp_level(key, f.code, pct.min(f.stop) * 100 / f.stop.max(1), f.range);
     }
 }
 
+/// Nom de profil nettoyé : sans caractère de contrôle, 40 caractères au plus, jamais vide.
 fn clean_name(name: &str) -> Res<String> {
     let n: String = name.trim().chars().filter(|c| !c.is_control()).take(40).collect();
     if n.is_empty() {
@@ -848,6 +870,7 @@ fn clean_name(name: &str) -> Res<String> {
     }
 }
 
+/// Nom d'un préréglage Win+P, pour le journal.
 fn topology_label(kind: &str) -> &'static str {
     match kind {
         "extend" => t("étendre", "extend"),
@@ -859,8 +882,8 @@ fn topology_label(kind: &str) -> &'static str {
 }
 
 /// Valeurs d'un réglage facultatif enregistrées dans un profil, écran par écran ; pour
-/// les fenêtres, leur nombre.
-fn stored(p: &store::Profile, id: &str) -> String {
+/// les fenêtres, leur nombre. `names` : nom de chaque écran branché, par clé.
+fn stored(p: &store::Profile, id: &str, names: &BTreeMap<&str, &str>) -> String {
     if id == store::WINDOWS {
         return match p.windows.len() {
             0 => String::new(),
@@ -878,10 +901,11 @@ fn stored(p: &store::Profile, id: &str) -> String {
     // Avec plusieurs écrans, chaque valeur dit à quel écran elle appartient.
     match list.as_slice() {
         [(_, v)] => v.clone(),
-        _ => list.iter().map(|(k, v)| format!("{} {v}", display::name(k))).collect::<Vec<_>>().join(", "),
+        _ => list.iter().map(|(k, v)| format!("{} {v}", names.get(k.as_str()).copied().unwrap_or(t("Écran", "Display")))).collect::<Vec<_>>().join(", "),
     }
 }
 
+/// Avertissement des écrans d'un profil qui ne sont pas branchés ; vide s'il n'en manque aucun.
 fn missing_text(n: usize) -> String {
     match n {
         0 => String::new(),
@@ -896,6 +920,7 @@ fn note(app: &AppHandle, level: Level, src: Src, text: &str) {
     note_with(app, level, src, text, false);
 }
 
+/// `note`, avec `undo` : l'entrée propose « Annuler » dans la notification de la fenêtre.
 fn note_with(app: &AppHandle, level: Level, src: Src, text: &str, undo: bool) {
     let e = journal::write_with(level, src.label(), text, undo);
     let _ = app.emit("activity", &e);
@@ -932,14 +957,19 @@ fn act(app: &AppHandle, src: Src, what: &str, risky: bool, f: impl FnOnce() -> R
     r
 }
 
+/// `act` pour une modification demandée depuis la fenêtre.
 fn from_window(app: &AppHandle, what: &str, risky: bool, f: impl FnOnce() -> Res<()>) -> Res<()> {
     act(app, Src::Window, what, risky, || f().map(|()| String::new())).map(drop)
 }
 
+/// `act` pour une modification demandée depuis le menu de notification.
 fn from_menu(app: &AppHandle, what: &str, risky: bool, f: impl FnOnce() -> Res<()>) -> Res<String> {
     act(app, Src::Menu, what, risky, || f().map(|()| String::new()))
 }
 
+/// Applique un profil par `act()` : écrans renumérotés rattachés d'abord, confirmation si
+/// l'action est manuelle, puis fenêtres remises en place une fois que Windows a fini de les
+/// déplacer. Renvoie l'avertissement des écrans absents.
 fn apply_profile(app: &AppHandle, src: Src, id: &str) -> Res<String> {
     // Écrans renumérotés par Windows depuis le dernier branchement : rattachés d'abord.
     follow_screens(app);
@@ -970,6 +1000,7 @@ fn apply_profile(app: &AppHandle, src: Src, id: &str) -> Res<String> {
     r
 }
 
+/// Rétablit l'affichage d'avant la dernière modification ; ce retour s'annule à son tour.
 fn undo_last(app: &AppHandle, src: Src) -> Res<()> {
     let Some((snap, what)) = lock(&state_of(app).undo).take() else {
         return Err(t("Rien à annuler", "Nothing to undo").into());
@@ -1153,6 +1184,7 @@ fn apply_from_desktop(id: &str) {
     }
 }
 
+/// Version, édition, Windows et écrans au démarrage : le début de tout diagnostic.
 fn log_startup() {
     let mode = if store::portable() { " (portable)" } else { "" };
     journal::write(Level::Info, Src::System.label(), &tr!("MonitorMG {VERSION}{mode} démarré, {}", "MonitorMG {VERSION}{mode} started, {}", store::windows_version()));
@@ -1168,6 +1200,9 @@ fn log_startup() {
     }
 }
 
+/// Point d'entrée. Une commande en ligne est traitée ici, seule si MonitorMG ne tourne pas,
+/// sinon transmise à l'instance lancée ; sans commande, l'application démarre, dans la zone
+/// de notification seulement avec `--minimized` (lancement avec Windows).
 fn main() {
     // Une erreur interne laisse une trace dans le journal, même sans console.
     let default_hook = std::panic::take_hook();
@@ -1317,6 +1352,16 @@ mod tests {
     fn only_user_actions_wait_for_confirmation() {
         assert!(Src::Window.manual() && Src::Menu.manual() && Src::Hotkey.manual() && Src::Desktop.manual());
         assert!(!Src::Plug.manual() && !Src::Schedule.manual() && !Src::Power.manual() && !Src::Program.manual());
+    }
+
+    #[test]
+    fn profile_values_name_their_screens() {
+        let p: store::Profile = serde_json::from_str(r#"{"id":"1","name":"x","sig":"","tiles":[],"snap":{"paths":[],"modes":[],"adapters":{},"scales":{"a":150,"b":200},"brightness":{"a":40}}}"#).unwrap();
+        let names = BTreeMap::from([("a", "AORUS FO32U2")]);
+        // Un seul écran : sa valeur seule ; plusieurs : chacune avec son écran, « Écran » s'il est débranché.
+        assert_eq!(stored(&p, "brightness", &names), tr!("40{NNBSP}%", "40%"));
+        assert_eq!(stored(&p, "scale", &names), tr!("AORUS FO32U2 150{NNBSP}%, Écran 200{NNBSP}%", "AORUS FO32U2 150%, Display 200%"));
+        assert_eq!(stored(&p, "hdr", &names), "");
     }
 
     #[test]

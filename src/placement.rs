@@ -42,6 +42,8 @@ fn fingerprint(title: &str) -> u64 {
     title.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
 }
 
+/// Exécutable d'une fenêtre, en minuscules ; `None` pour nos fenêtres ou un processus
+/// inaccessible (lancé en administrateur).
 fn exe_of(hwnd: HWND) -> Option<String> {
     let mut pid = 0;
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
@@ -98,6 +100,7 @@ fn describe(hwnd: HWND) -> Option<Live> {
     }
 }
 
+/// Fenêtres d'application ouvertes, de la plus en avant à la plus en arrière.
 fn open_windows() -> Vec<Live> {
     unsafe extern "system" fn each(hwnd: HWND, out: LPARAM) -> windows::core::BOOL {
         if let Some(w) = describe(hwnd) {

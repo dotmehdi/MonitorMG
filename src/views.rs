@@ -23,6 +23,7 @@ pub(crate) fn window<'a>(app: &'a AppHandle, label: &str, page: &str) -> Webview
     }
 }
 
+/// Fenêtre « Conserver cet affichage ? » ; déjà ouverte, son compte à rebours repart.
 pub(crate) fn show_confirm(app: &AppHandle, secs: u64) {
     if let Some(w) = app.get_webview_window("confirm") {
         let _ = w.eval(format!("window.SECS = {secs}; restart();"));
@@ -175,6 +176,8 @@ pub(crate) fn on_screen(app: &AppHandle, p: &store::Place) -> bool {
     })
 }
 
+/// Mémorise la place de la fenêtre principale à sa fermeture. Position et taille sont lues
+/// avant de prendre le verrou : on est sur le thread principal.
 pub(crate) fn save_place(app: &AppHandle, w: &WebviewWindow) {
     let (Ok(pos), Ok(size)) = (w.outer_position(), w.inner_size()) else { return };
     let max = w.is_maximized().unwrap_or(false);
@@ -311,7 +314,8 @@ fn relay(app: &AppHandle, cards: &mut [Card], look: store::Identify) {
 }
 
 /// Un saut de luminosité surprend l'œil : quelques paliers l'adoucissent. Les écritures
-/// DDC/CI passent une à une par le verrou du bus, environ 50 ms chacune.
+/// DDC/CI passent une à une par le verrou du bus, jusqu'à une centaine de millisecondes
+/// chacune (93 ms mesurées) : avec plusieurs écrans, le fondu dure plus que `FADE`.
 /// ponytail: durée fixe ; en faire un réglage si elle paraît lente ou brusque sur certains écrans.
 const FADE: Duration = Duration::from_millis(700);
 const FADE_STEPS: u32 = 6;

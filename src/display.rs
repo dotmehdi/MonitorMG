@@ -1,6 +1,11 @@
 //! Moteur d'affichage. Topologie, disposition et profils via l'API CCD
 //! (QueryDisplayConfig / SetDisplayConfig) ; résolution, fréquence et orientation
-//! via ChangeDisplaySettingsEx, seule API qui accepte une fréquence précise.
+//! via ChangeDisplaySettingsEx, seule API qui accepte une fréquence précise ; échelle et
+//! HDR via DisplayConfigSetDeviceInfo. Luminosité par DDC/CI (dxva2) pour les écrans
+//! externes, par WMI pour l'écran intégré, par un voile logiciel (`dim.rs`) à défaut ;
+//! autres codes VCP et capacités MCCS. Identité des écrans (modèle et numéro de série de
+//! l'EDID) pour `rekey.rs`. Une seule écriture d'affichage à la fois (`WRITE`), un seul
+//! échange DDC/CI à la fois (`BUS`).
 
 use crate::store;
 use serde::{Deserialize, Serialize};
@@ -27,6 +32,7 @@ const INVALID: u32 = DISPLAYCONFIG_PATH_MODE_IDX_INVALID;
 const APPLY: SET_DISPLAY_CONFIG_FLAGS = SET_DISPLAY_CONFIG_FLAGS(
     SDC_APPLY.0 | SDC_USE_SUPPLIED_DISPLAY_CONFIG.0 | SDC_SAVE_TO_DATABASE.0 | SDC_ALLOW_CHANGES.0,
 );
+/// Message d'une opération sur un écran éteint ou débranché.
 fn not_active() -> &'static str {
     store::t("Cet écran n'est pas actif", "This display is not active")
 }
@@ -177,7 +183,10 @@ pub struct Config {
     pub modes: Vec<DISPLAYCONFIG_MODE_INFO>,
 }
 
-/// Clé stable d'un écran : chemin de l'adaptateur + identifiant du connecteur.
+/// Clé d'un écran : chemin de l'adaptateur + identifiant du connecteur. Elle survit au
+/// redémarrage, contrairement au LUID, mais Windows peut renuméroter le connecteur
+/// (`rekey.rs`) et un dock le donner à un autre écran : les préférences d'un écran sont
+/// rangées sous son identité, pas sous cette clé.
 #[derive(Default)]
 pub struct Keys(HashMap<u64, String>);
 
@@ -204,6 +213,7 @@ impl Keys {
 
 // ---------------------------------------------------------------- bas niveau
 
+/// LUID d'adaptateur en entier, pour servir de clé.
 fn luid64(l: LUID) -> u64 {
     ((l.HighPart as u32 as u64) << 32) | l.LowPart as u64
 }
@@ -212,20 +222,24 @@ fn luid_hex(l: LUID) -> String {
     format!("{:016x}", luid64(l))
 }
 
+/// Chaîne UTF-16 d'une API Windows, coupée au premier zéro.
 pub fn wstr(s: &[u16]) -> String {
     String::from_utf16_lossy(&s[..s.iter().position(|&c| c == 0).unwrap_or(s.len())])
 }
 
+/// Message de Windows pour un code d'erreur Win32.
 fn win_err(code: u32) -> String {
     windows::core::Error::from_hresult(HRESULT::from_win32(code)).message()
 }
 
+/// Octets d'une structure CCD en hexadécimal, pour un profil.
 fn hex<T: Copy>(v: &T) -> String {
     // Les structures CCD n'ont pas d'octets de remplissage : lecture brute sûre.
     let b = unsafe { std::slice::from_raw_parts(v as *const T as *const u8, size_of::<T>()) };
     b.iter().map(|x| format!("{x:02x}")).collect()
 }
 
+/// Structure CCD relue depuis un profil ; `None` si la longueur ou un chiffre est faux.
 fn unhex<T: Copy>(s: &str) -> Option<T> {
     if s.len() != size_of::<T>() * 2 {
         return None;
@@ -256,6 +270,7 @@ fn header<T>(kind: i32, adapter: LUID, id: u32) -> DISPLAYCONFIG_DEVICE_INFO_HEA
     }
 }
 
+/// Envoie un paquet « SET » à un champ (échelle, HDR).
 fn set_value(kind: i32, adapter: LUID, id: u32, value: i32) -> Res<()> {
     let v = SetValue { header: header::<SetValue>(kind, adapter, id), value };
     match unsafe { DisplayConfigSetDeviceInfo(&v.header) } {
@@ -264,6 +279,8 @@ fn set_value(kind: i32, adapter: LUID, id: u32, value: i32) -> Res<()> {
     }
 }
 
+/// Configuration CCD actuelle : tous les chemins possibles (`all`, écrans éteints compris,
+/// plusieurs centaines derrière un dock) ou les seuls chemins actifs.
 pub fn query(all: bool) -> Res<Config> {
     let flags = if all { QDC_ALL_PATHS } else { QDC_ONLY_ACTIVE_PATHS };
     // Quelques essais seulement : sous une rafale de changements, mieux vaut une erreur.
@@ -288,6 +305,7 @@ pub fn query(all: bool) -> Res<Config> {
     Err(store::t("La configuration d'affichage change sans cesse, réessayez", "The display configuration keeps changing, try again").into())
 }
 
+/// Applique une configuration CCD ; un refus de Windows devient son message.
 fn apply(cfg: &Config, flags: SET_DISPLAY_CONFIG_FLAGS) -> Res<()> {
     let modes = (!cfg.modes.is_empty()).then_some(cfg.modes.as_slice());
     match unsafe { SetDisplayConfig(Some(&cfg.paths), modes, flags) } {
@@ -366,6 +384,7 @@ fn compact_modes(cfg: &mut Config) {
     cfg.modes = modes;
 }
 
+/// Nom du connecteur, pour l'inspecteur et le journal.
 fn connector(t: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY) -> &'static str {
     match t {
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_HDMI => "HDMI",
@@ -381,6 +400,7 @@ fn connector(t: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY) -> &'static str {
     }
 }
 
+/// Écran intégré d'un portable : sa luminosité passe par WMI, pas par DDC/CI.
 fn is_internal(t: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY) -> bool {
     matches!(
         t,
@@ -391,12 +411,14 @@ fn is_internal(t: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY) -> bool {
     )
 }
 
+/// Nom GDI d'une source (`\\.\DISPLAY1`), terminé par un zéro, pour les API GDI.
 fn gdi_name(adapter: LUID, source: u32) -> Option<Vec<u16>> {
     let n: DISPLAYCONFIG_SOURCE_DEVICE_NAME = info(GET_SOURCE_NAME, adapter, source)?;
     let len = n.viewGdiDeviceName.iter().position(|&c| c == 0)?;
     Some(n.viewGdiDeviceName[..=len].to_vec())
 }
 
+/// Mode `i` d'une source GDI, ou son mode actuel (`ENUM_CURRENT_SETTINGS`).
 fn devmode(gdi: &[u16], i: u32) -> Option<DEVMODEW> {
     let mut dm = DEVMODEW { dmSize: size_of::<DEVMODEW>() as u16, ..Default::default() };
     unsafe { EnumDisplaySettingsW(PCWSTR(gdi.as_ptr()), ENUM_DISPLAY_SETTINGS_MODE(i), &mut dm) }
@@ -409,11 +431,30 @@ type RawModes = BTreeMap<(u32, u32), Vec<u32>>;
 /// Modes du pilote par écran. Les énumérer coûte 50 à 80 ms et ne change qu'au
 /// branchement ou à un changement de topologie : on les garde jusque-là.
 static MODES: Mutex<BTreeMap<String, RawModes>> = Mutex::new(BTreeMap::new());
+/// Mode natif de chaque écran. Le lire coûte plusieurs millisecondes par écran (2,5 et
+/// 4,3 ms mesurées derrière un dock USB4), plus que tout le reste de `monitors()`, et il ne
+/// change qu'au branchement : gardé comme les modes du pilote.
+static NATIVE: Mutex<BTreeMap<String, (u32, u32)>> = Mutex::new(BTreeMap::new());
 
+/// Oublie les modes gardés : à chaque branchement ou changement de topologie, où un même
+/// connecteur peut désigner un autre écran.
 pub fn forget_modes() {
     lock(&MODES).clear();
+    lock(&NATIVE).clear();
 }
 
+/// Mode natif (largeur, hauteur) de l'écran `key`, lu une fois puis gardé. Un échec de
+/// lecture n'est pas gardé : l'appel suivant réessaie.
+fn native_mode(key: &str, t: &DISPLAYCONFIG_PATH_TARGET_INFO) -> Option<(u32, u32)> {
+    if let Some(&n) = lock(&NATIVE).get(key) {
+        return Some(n);
+    }
+    let n = info::<DISPLAYCONFIG_TARGET_PREFERRED_MODE>(GET_PREFERRED_MODE, t.adapterId, t.id).map(|m| (m.width, m.height))?;
+    lock(&NATIVE).insert(key.to_string(), n);
+    Some(n)
+}
+
+/// Modes du pilote d'une source (lent) : chaque résolution en 24 bits ou plus, avec ses fréquences.
 fn raw_modes(gdi: &[u16]) -> RawModes {
     let mut map = RawModes::new();
     let mut i = 0;
@@ -449,6 +490,7 @@ fn gdi_modes(key: &str, gdi: &[u16], cur: (u32, u32)) -> (Vec<Mode>, u32) {
     (modes, hz)
 }
 
+/// Échelle actuelle, recommandée et proposées d'un écran, comme la page Paramètres de Windows.
 fn scale_info(adapter: LUID, source: u32) -> Option<Scale> {
     let d: DpiGet = info(GET_DPI_SCALE, adapter, source)?;
     // Valeurs relatives à l'échelle recommandée ; le minimum vaut toujours 100 %.
@@ -464,16 +506,24 @@ fn scale_info(adapter: LUID, source: u32) -> Option<Scale> {
     })
 }
 
+/// Valeur à envoyer à Windows pour `pct`, relative à l'échelle recommandée (`-min`), si
+/// l'écran la propose : jamais au-delà de `max`. Un profil enregistré sur un écran 4K peut
+/// être appliqué à un écran plus petit branché sur le même connecteur (dock).
+fn scale_step(min: i32, max: i32, pct: u32) -> Option<i32> {
+    let rel = DPI_STEPS.iter().position(|&s| s == pct)? as i32 + min;
+    (rel <= max).then_some(rel)
+}
+
 fn apply_scale(adapter: LUID, source: u32, pct: u32) -> Res<()> {
     let d: DpiGet = info(GET_DPI_SCALE, adapter, source).ok_or(store::t("Mise à l'échelle indisponible", "Scaling unavailable"))?;
-    let idx = DPI_STEPS.iter().position(|&s| s == pct).ok_or(store::t("Échelle inconnue", "Unknown scale"))? as i32;
-    let rel = idx + d.min; // idx - recommandé, avec recommandé = -min
+    let rel = scale_step(d.min, d.max, pct).ok_or(store::t("Cet écran ne propose pas cette mise à l'échelle", "This display doesn't offer this scale"))?;
     if rel == d.cur {
         return Ok(());
     }
     set_value(SET_DPI_SCALE, adapter, source, rel)
 }
 
+/// HDR d'un écran : `None` s'il ne le prend pas en charge, sinon activé ou non.
 fn hdr_info(adapter: LUID, target: u32) -> Option<bool> {
     if let Some(c) = info::<ColorInfo2>(GET_COLOR_INFO_2, adapter, target) {
         return (c.bits & 1 << 4 != 0).then_some(c.bits & 1 << 5 != 0);
@@ -483,6 +533,7 @@ fn hdr_info(adapter: LUID, target: u32) -> Option<bool> {
     (c.bits & 1 != 0 && c.bits & 1 << 3 == 0).then_some(c.bits & 1 << 1 != 0)
 }
 
+/// Active ou coupe le HDR : requête de Windows 11 24H2, sinon « couleur avancée ».
 fn apply_hdr(adapter: LUID, target: u32, on: bool) -> Res<()> {
     set_value(SET_HDR_STATE, adapter, target, on as i32)
         .or_else(|_| set_value(SET_COLOR_STATE, adapter, target, on as i32))
@@ -509,6 +560,10 @@ fn numbered(raw: Vec<String>) -> Vec<String> {
     raw.iter().enumerate().map(|(i, n)| if raw.iter().filter(|x| *x == n).count() > 1 { format!("{n} ({})", i + 1) } else { n.clone() }).collect()
 }
 
+/// Écrans branchés, actifs d'abord, dans l'ordre de leurs numéros : position, mode, modes
+/// proposés, échelle, HDR, luminosité. Appelé à chaque rafraîchissement de la fenêtre, du
+/// panneau et du menu : les lectures lentes (modes, mode natif) sont gardées et la luminosité
+/// vient du cache `LEVELS`.
 pub fn monitors() -> Res<Vec<Monitor>> {
     let cfg = query(true)?;
     let mut keys = Keys::default();
@@ -518,10 +573,10 @@ pub fn monitors() -> Res<Vec<Monitor>> {
     for (p, name) in list.iter().zip(names(&list)) {
         let t = &p.targetInfo;
         let internal = is_internal(t.outputTechnology);
-        let native = info::<DISPLAYCONFIG_TARGET_PREFERRED_MODE>(GET_PREFERRED_MODE, t.adapterId, t.id)
-            .map(|m| (m.width, m.height));
+        let key = keys.of(p);
+        let native = native_mode(&key, t);
         let mut m = Monitor {
-            key: keys.of(p),
+            key,
             name,
             connector: connector(t.outputTechnology),
             internal,
@@ -585,6 +640,8 @@ pub struct Seen {
     pub name: String,
 }
 
+/// Écrans branchés, actifs ou non, avec le modèle et le numéro de série de leur EDID :
+/// de quoi les reconnaître d'un connecteur à l'autre (`rekey.rs`).
 pub fn seen() -> Res<Vec<Seen>> {
     let cfg = query(true)?;
     let mut keys = Keys::default();
@@ -635,6 +692,7 @@ fn model_of(path: &str) -> String {
     path.split('#').nth(1).unwrap_or_default().to_uppercase()
 }
 
+/// Nom de l'écran selon Windows (tiré de l'EDID), ou un nom générique.
 fn friendly(t: &DISPLAYCONFIG_PATH_TARGET_INFO) -> String {
     info::<DISPLAYCONFIG_TARGET_DEVICE_NAME>(GET_TARGET_NAME, t.adapterId, t.id)
         .map(|n| wstr(&n.monitorFriendlyDeviceName))
@@ -654,6 +712,7 @@ pub fn name(key: &str) -> String {
         .unwrap_or_else(|| store::t("Écran", "Display").into())
 }
 
+/// Vignettes des écrans qui portent une image, pour l'aperçu d'un profil.
 pub fn tiles() -> Res<Vec<Tile>> {
     Ok(monitors()?
         .into_iter()
@@ -708,6 +767,9 @@ pub fn topology() -> Option<&'static str> {
 
 // ---------------------------------------------------------------- écriture
 
+/// Configuration où l'écran `key` est activé (un chemin inactif vers lui, sur une source
+/// libre, rejoint les actifs) ou désactivé. Jamais le dernier écran actif. Séparée de
+/// `set_enabled` pour que le test réel la fasse valider par Windows sans l'appliquer.
 fn enabled_config(key: &str, on: bool) -> Res<Config> {
     let mut cfg = query(true)?;
     let mut keys = Keys::default();
@@ -742,12 +804,15 @@ fn enabled_config(key: &str, on: bool) -> Res<Config> {
     Ok(cfg)
 }
 
+/// Active ou désactive un écran.
 pub fn set_enabled(key: &str, on: bool) -> Res<()> {
     let _w = lock(&WRITE);
     forget_modes();
     apply(&enabled_config(key, on)?, APPLY)
 }
 
+/// Configuration où chaque écran de `list` prend sa position, le tout recalé pour que
+/// l'écran principal reste en (0, 0).
 fn positions_config(list: &[(String, i32, i32)]) -> Res<Config> {
     let mut cfg = query(false)?;
     let mut keys = Keys::default();
@@ -768,11 +833,13 @@ fn positions_config(list: &[(String, i32, i32)]) -> Res<Config> {
     Ok(cfg)
 }
 
+/// Déplace les écrans de `list` (disposition glissée dans la fenêtre).
 pub fn set_positions(list: &[(String, i32, i32)]) -> Res<()> {
     let _w = lock(&WRITE);
     apply(&positions_config(list)?, APPLY)
 }
 
+/// L'écran `key` devient principal : tout est décalé pour qu'il soit en (0, 0).
 pub fn set_primary(key: &str) -> Res<()> {
     let _w = lock(&WRITE);
     let mut cfg = query(false)?;
@@ -783,6 +850,7 @@ pub fn set_primary(key: &str) -> Res<()> {
     apply(&cfg, APPLY)
 }
 
+/// Résolution et fréquence d'un écran ; ses voisins suivent si sa taille change.
 pub fn set_mode(key: &str, w: u32, h: u32, hz: u32) -> Res<()> {
     change(key, |dm| {
         dm.dmPelsWidth = w;
@@ -792,6 +860,7 @@ pub fn set_mode(key: &str, w: u32, h: u32, hz: u32) -> Res<()> {
     })
 }
 
+/// Orientation (0, 90, 180 ou 270°) ; largeur et hauteur s'échangent entre paysage et portrait.
 pub fn set_rotation(key: &str, deg: u32) -> Res<()> {
     change(key, |dm| unsafe {
         let o = &mut dm.Anonymous1.Anonymous2.dmDisplayOrientation;
@@ -804,6 +873,7 @@ pub fn set_rotation(key: &str, deg: u32) -> Res<()> {
     })
 }
 
+/// Résultat de `ChangeDisplaySettingsEx` en message lisible.
 fn check(r: DISP_CHANGE) -> Res<()> {
     if r == DISP_CHANGE_SUCCESSFUL {
         Ok(())
@@ -898,6 +968,7 @@ fn change(key: &str, edit: impl FnOnce(&mut DEVMODEW)) -> Res<()> {
     r
 }
 
+/// Mise à l'échelle d'un écran actif, parmi celles qu'il propose.
 pub fn set_scale(key: &str, pct: u32) -> Res<()> {
     let _w = lock(&WRITE);
     let cfg = query(false)?;
@@ -906,6 +977,7 @@ pub fn set_scale(key: &str, pct: u32) -> Res<()> {
     apply_scale(p.sourceInfo.adapterId, p.sourceInfo.id, pct)
 }
 
+/// Active ou coupe le HDR d'un écran actif.
 pub fn set_hdr(key: &str, on: bool) -> Res<()> {
     let _w = lock(&WRITE);
     let cfg = query(false)?;
@@ -936,6 +1008,7 @@ pub fn set_topology(kind: &str) -> Res<()> {
 pub const VCP_BRIGHTNESS: u8 = 0x10;
 pub const VCP_INPUT: u8 = 0x60;
 pub const VCP_POWER: u8 = 0xD6;
+/// Message d'un écran dont la luminosité ne se règle pas.
 fn no_brightness() -> &'static str {
     store::t("Cet écran ne permet pas de régler la luminosité", "This display doesn't support brightness control")
 }
@@ -987,10 +1060,12 @@ pub struct Tune {
 const TUNE_DEFAULT: Tune = Tune { vcp: VCP_BRIGHTNESS, range: Range::FULL, blocked: false };
 static TUNE: Mutex<BTreeMap<String, Tune>> = Mutex::new(BTreeMap::new());
 
+/// Remplace les réglages DDC/CI du moteur, écran par écran (`retune`).
 pub fn tune(map: BTreeMap<String, Tune>) {
     *lock(&TUNE) = map;
 }
 
+/// Réglages DDC/CI d'un écran, ceux par défaut s'il n'en a pas.
 fn tuning(key: &str) -> Tune {
     lock(&TUNE).get(key).copied().unwrap_or(TUNE_DEFAULT)
 }
@@ -1011,6 +1086,7 @@ pub fn enable_soft() {
     SOFT_ON.store(true, Ordering::SeqCst);
 }
 
+/// Le repli logiciel est-il possible : application en marche, luminosité matérielle déjà lue.
 fn soft_ready() -> bool {
     SOFT_ON.load(Ordering::SeqCst) && READ_ONCE.load(Ordering::SeqCst)
 }
@@ -1046,6 +1122,7 @@ pub fn veils() -> BTreeMap<String, (i32, i32, i32, i32, u8)> {
 /// code VCP, écran par écran (voir `slot`).
 static BUS: Mutex<BTreeMap<String, u32>> = Mutex::new(BTreeMap::new());
 
+/// Clé du maximum d'un code VCP pour un écran, dans `BUS`.
 fn slot(key: &str, code: u8) -> String {
     format!("{key}|{code:02x}")
 }
@@ -1061,6 +1138,8 @@ fn wmi_instance(device_path: &str) -> String {
     format!("{}_", p.replace('#', "\\")).to_uppercase()
 }
 
+/// Écrans actifs avec leur moniteur Windows, dans l'ordre de leurs poignées physiques :
+/// des écrans dupliqués partagent un moniteur, et `with_ddc` les associe dans cet ordre.
 fn targets() -> Res<Vec<Target>> {
     unsafe extern "system" fn each(h: HMONITOR, _: HDC, _: *mut RECT, out: LPARAM) -> BOOL {
         let mut mi = MONITORINFOEXW::default();
@@ -1216,6 +1295,7 @@ fn ddc_read(h: HANDLE, code: u8) -> Option<Vcp> {
 type WmiJob = Box<dyn FnOnce(&IWbemServices) -> bool + Send>;
 static WMI: OnceLock<mpsc::Sender<WmiJob>> = OnceLock::new();
 
+/// Connexion à `ROOT\WMI`, où se règle la luminosité des écrans intégrés.
 fn wmi_connect() -> Option<IWbemServices> {
     unsafe {
         let loc: IWbemLocator = CoCreateInstance(&WbemLocator, None, CLSCTX_INPROC_SERVER).ok()?;
@@ -1276,6 +1356,7 @@ fn wmi_find(svc: &IWbemServices, class: &str, id: &str) -> Option<IWbemClassObje
     }
 }
 
+/// Luminosité (%) de l'écran intégré dont l'instance WMI commence par `id`.
 fn wmi_brightness(id: String) -> Option<u32> {
     wmi(move |svc| {
         let o = wmi_find(svc, "WmiMonitorBrightness", &id)?;
@@ -1285,6 +1366,7 @@ fn wmi_brightness(id: String) -> Option<u32> {
     })
 }
 
+/// Règle la luminosité (%) de l'écran intégré par la méthode WMI `WmiSetBrightness`.
 fn wmi_set_brightness(id: String, pct: u32) -> Res<()> {
     wmi(move |svc| unsafe {
         let o = wmi_find(svc, "WmiMonitorBrightnessMethods", &id)?;
@@ -1362,6 +1444,9 @@ fn ddc_level(max: &mut BTreeMap<String, u32>, key: &str, h: HANDLE, code: u8, pc
     }
 }
 
+/// Règle la luminosité (%) d'un écran, à travers sa plage : voile logiciel s'il n'a pas de
+/// luminosité matérielle, WMI pour l'écran intégré, DDC/CI sinon. Le cache `LEVELS` suit la
+/// valeur envoyée, sans relire l'écran.
 pub fn set_brightness(key: &str, pct: u32) -> Res<()> {
     let pct = pct.min(100);
     let tu = tuning(key);
@@ -1517,6 +1602,9 @@ pub fn power_off(values: &BTreeMap<String, Vec<u32>>) {
 
 // ---------------------------------------------------------------- profils
 
+/// Photographie de l'affichage actif, pour un profil : configuration CCD brute, chemin de
+/// chaque adaptateur, échelle, HDR, luminosité réelle (prise dans le cache) et modèle de
+/// chaque écran branché.
 pub fn capture() -> Res<Snapshot> {
     let cfg = query(false)?;
     let mut keys = Keys::default();
@@ -1554,6 +1642,7 @@ fn saved_key(adapters: &BTreeMap<String, String>, t: &DISPLAYCONFIG_PATH_TARGET_
     format!("{}#{}", adapters.get(&l).unwrap_or(&l), t.id)
 }
 
+/// Configuration brute d'un profil ; `None` si une valeur est abîmée.
 fn saved_config(s: &Snapshot) -> Option<Config> {
     Some(Config {
         paths: s.paths.iter().map(|h| unhex(h)).collect::<Option<_>>()?,
@@ -1743,6 +1832,15 @@ mod tests {
         assert_eq!(c.keys().copied().collect::<Vec<_>>(), [0x10, 0x12, 0x14, 0x62]);
         assert_eq!(c[&0x14], [1, 2]);
         assert!(parse_caps("(prot(monitor))").is_empty());
+    }
+
+    #[test]
+    fn scales_stay_among_those_offered() {
+        // Recommandée 150 % (min = -2), au plus 250 % (max = 4).
+        assert_eq!((scale_step(-2, 4, 100), scale_step(-2, 4, 150), scale_step(-2, 4, 250)), (Some(-2), Some(0), Some(4)));
+        // 300 % : enregistrée sur un écran 4K, refusée sur cet écran.
+        assert_eq!(scale_step(-2, 4, 300), None);
+        assert_eq!(scale_step(-2, 4, 110), None);
     }
 
     #[test]

@@ -19,12 +19,18 @@ pub(crate) fn hotkeys(s: &store::Store) -> Vec<(String, String)> {
     s.profiles.iter().filter_map(|p| Some((p.id.clone(), p.hotkey.clone()?))).chain(actions).chain(inputs).collect()
 }
 
+/// Emplacement du raccourci d'un propriétaire dans les réglages. Une bascule d'entrée ne
+/// vise qu'un écran branché.
 pub(crate) fn hotkey_slot<'a>(s: &'a mut store::Store, owner: &str) -> Res<&'a mut Option<String>> {
     Ok(match owner {
         OFF => &mut s.off_hotkey,
         UP => &mut s.up_hotkey,
         DOWN => &mut s.down_hotkey,
-        o if o.starts_with(INPUT) => &mut s.screen_mut(&o[INPUT.len()..]).input_hotkey,
+        o if o.starts_with(INPUT) => {
+            let key = &o[INPUT.len()..];
+            s.plugged(key)?;
+            &mut s.screen_mut(key).input_hotkey
+        }
         id => &mut s.get_mut(id)?.hotkey,
     })
 }
@@ -58,6 +64,8 @@ pub(crate) fn register_hotkeys(app: &AppHandle) -> Vec<String> {
     keys.into_iter().filter(|(_, h)| gs.register(h.as_str()).is_err()).map(|(id, _)| id).collect()
 }
 
+/// Appui sur un raccourci global, reçu sur le thread principal : on retrouve son propriétaire,
+/// et tout travail lent part sur un autre thread.
 pub(crate) fn on_hotkey(app: &AppHandle, sc: &Shortcut) {
     let owner = hotkeys(&store(app)).into_iter().find(|(_, h)| h.parse::<Shortcut>().is_ok_and(|h| h.id() == sc.id()));
     match owner {
@@ -219,5 +227,8 @@ mod tests {
         assert_eq!(keys, [(OFF.to_string(), "Ctrl+Alt+KeyO".to_string()), (format!("{INPUT}écran-a"), "Ctrl+Alt+KeyI".to_string())]);
         *hotkey_slot(&mut s, &format!("{INPUT}écran-b")).unwrap() = Some("F9".into());
         assert_eq!(s.screens["B/2"].input_hotkey.as_deref(), Some("F9"));
+        // Écran inconnu (débranché, ou clé forgée) : refusé, sans créer de préférences.
+        assert!(hotkey_slot(&mut s, &format!("{INPUT}écran-z")).is_err());
+        assert_eq!(s.screens.len(), 3);
     }
 }

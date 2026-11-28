@@ -19,6 +19,7 @@ pub(crate) enum Wake {
 
 static WAKE: OnceLock<mpsc::Sender<Wake>> = OnceLock::new();
 
+/// Réveille le thread des automatismes avant la minute suivante.
 pub(crate) fn wake(w: Wake) {
     if let Some(tx) = WAKE.get() {
         let _ = tx.send(w);
@@ -31,10 +32,12 @@ fn now() -> (u16, u32, u32) {
     (t.wDay, u32::from(t.wHour) * 60 + u32::from(t.wMinute), u32::from(t.wSecond))
 }
 
+/// « 22:05 », pour le journal.
 fn clock(minute: u32) -> String {
     format!("{:02}:{:02}", minute / 60, minute % 60)
 }
 
+/// Secteur ou batterie ; `None` sur un PC de bureau, ou si Windows ne le sait pas.
 fn power_source() -> Option<store::PowerSource> {
     let mut s = SYSTEM_POWER_STATUS::default();
     unsafe { GetSystemPowerStatus(&mut s) }.ok()?;
@@ -125,6 +128,9 @@ impl State {
         }
     }
 
+    /// Luminosité selon l'heure, à cette minute : à une étape, tous les écrans la suivent ; entre
+    /// deux étapes, en transition douce, ceux réglés à la main depuis le dernier envoi sont laissés
+    /// tranquilles jusqu'à l'étape suivante.
     fn brightness(&mut self, app: &AppHandle, prev: Option<u32>, minute: u32) {
         let schedule = store(app).schedule.clone();
         let Some(pct) = schedule.target(minute).filter(|_| schedule.on) else {
@@ -151,6 +157,8 @@ impl State {
         }
     }
 
+    /// Source d'alimentation changée : le premier profil qui l'attend s'applique. Un message de
+    /// Windows sans changement réel ne fait rien.
     fn power_changed(&mut self, app: &AppHandle) {
         let now = power_source();
         if now == self.power {

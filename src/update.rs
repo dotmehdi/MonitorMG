@@ -48,6 +48,7 @@ enum Step {
 
 static STEP: Mutex<Step> = Mutex::new(Step::Idle);
 
+/// Version plus récente trouvée par la dernière vérification.
 pub(crate) fn newer() -> Option<String> {
     lock(&NEWER).clone()
 }
@@ -63,15 +64,19 @@ pub(crate) fn step() -> Option<&'static str> {
 }
 
 /// (majeure, mineure, corrective) de « v2.3.0 » ou « 2.3 ». Une préversion (« 2.3.0-beta »)
-/// n'est pas une version à annoncer.
+/// n'est pas une version à annoncer. Seuls des chiffres sont acceptés entre les points :
+/// `parse` laisserait passer « +2 », et la version trouvée entre dans l'adresse de téléchargement.
 fn version(s: &str) -> Option<(u32, u32, u32)> {
-    let mut parts = s.trim().trim_start_matches(['v', 'V']).split('.').map(|p| p.parse::<u32>().ok());
+    let number = |p: &str| p.bytes().all(|b| b.is_ascii_digit()).then(|| p.parse::<u32>().ok()).flatten();
+    let mut parts = s.trim_start_matches(['v', 'V']).split('.').map(number);
     let major = parts.next()??;
     let minor = parts.next().unwrap_or(Some(0))?;
     let patch = parts.next().unwrap_or(Some(0))?;
     parts.next().is_none().then_some((major, minor, patch))
 }
 
+/// `latest` est-elle une version publiée plus récente que `current` ? Comparaison nombre par
+/// nombre (2.10 vient après 2.9), jamais sur le texte.
 fn is_newer(latest: &str, current: &str) -> bool {
     matches!((version(latest), version(current)), (Some(l), Some(c)) if l > c)
 }
@@ -268,7 +273,7 @@ pub(crate) fn download(app: &AppHandle) -> Res<()> {
 /// empreinte est celle annoncée.
 fn fetch_setup(v: &str) -> Res<(PathBuf, String)> {
     let failed = |e: String| tr!("Téléchargement de MonitorMG {v} impossible. {e}", "Can't download MonitorMG {v}. {e}");
-    // `v` vient de `version()` : des chiffres et des points, rien d'autre dans l'adresse.
+    // `v` a passé `version()` : des chiffres et des points, rien d'autre dans l'adresse.
     let file = format!("MonitorMG-{v}-setup.exe");
     let base = format!("{SITE}/{REPO}/releases/download/v{v}");
     let sums = get(&format!("{base}/SHA256SUMS.txt"), MAX_BODY).map_err(failed)?;
@@ -395,6 +400,10 @@ mod tests {
         assert!(!is_newer("2.3.0-beta", "2.2.1"));
         assert!(!is_newer("nightly", "2.2.1"));
         assert!(!is_newer("2.3.0.1", "2.2.1"));
+        // La version entre dans l'adresse : ni signe, ni espace, ni partie vide.
+        for odd in ["+2.4.0", "2.+4.0", " 2.4.0", "2.4.0 ", "2..4", "2.4.0/x"] {
+            assert!(!is_newer(odd, "2.2.1"), "{odd:?}");
+        }
     }
 
     #[test]
