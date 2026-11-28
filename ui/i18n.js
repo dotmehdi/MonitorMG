@@ -400,6 +400,7 @@ const EN = {
   Personnalisé: "Custom",
   Jeux: "Games",
   Professionnel: "Professional",
+  Aucune: "None",
 };
 
 // « Annuler » veut dire Undo dans l'activité et Cancel dans les dialogues.

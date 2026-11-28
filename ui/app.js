@@ -683,7 +683,7 @@ function inputToggleRows(m, sc, k, save) {
     el(
       "select",
       { id: `di${i}-${k}`, "aria-label": i ? t("Seconde entrée") : t("Première entrée"), onchange: onPick },
-      el("option", { value: "", selected: pair[i] == null, text: "—" }),
+      el("option", { value: "", selected: pair[i] == null, text: t("Aucune") }),
       ...inputs.map((v) => el("option", { value: v, selected: pair[i] === v, text: vcpValueName(VCP_INPUT, v) })),
     ),
   );

@@ -1067,14 +1067,27 @@ kbd {
 
 .row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--s4);
+  gap: var(--s2) var(--s4);
   min-height: 56px;
   padding: var(--s2) var(--s4);
   border: 1px solid var(--stroke);
   border-radius: var(--r);
   background: var(--surface);
+}
+
+/* Le libellé prend la place qui reste, sans jamais descendre sous 8rem : quand elle
+   manque (fenêtre étroite, texte anglais), la commande passe dessous, à droite, comme
+   dans les Paramètres de Windows, au lieu d'écraser le libellé sur trois lignes. */
+.row > .row-label {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.row > :last-child {
+  margin-inline-start: auto;
 }
 
 .row.wide {
@@ -1535,9 +1548,11 @@ option::checkmark {
   width: 100%;
   height: 100%;
   align-content: center;
+  padding: var(--s4);
   border-radius: 12px;
   background: var(--flyout);
   border: 1px solid var(--stroke-2);
+  text-align: center;
 }
 
 .id-num {
@@ -1554,20 +1569,30 @@ option::checkmark {
   font-size: 64px;
 }
 
+/* Le caractère « | » descend sous la ligne de base, jusque sur le nom : un trait de la
+   hauteur des chiffres à la place. Une bordure reste visible en contraste élevé. */
 .id-num span + span::before {
-  content: "|";
-  margin: 0 0.12em;
-  color: var(--text-3);
-  font-weight: 400;
+  content: "";
+  display: inline-block;
+  height: 0.7em;
+  margin: 0 0.16em;
+  border-inline-start: 0.04em solid var(--text-3);
+  vertical-align: baseline;
 }
 
 .id-num .off {
   color: var(--text-3);
 }
 
+/* Noms longs ou écrans dupliqués : deux lignes au plus, la carte garde sa taille. */
 .id-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
   margin-top: var(--s2);
   font-weight: 600;
+  overflow-wrap: anywhere;
 }
 
 .id-res {

@@ -210,7 +210,7 @@ function render() {
           try {
             const warn = await invoke("profile_apply", { id: p.id, panel: true });
             say(warn || "");
-            load();
+            loadSoon();
           } catch (e) {
             say(String(e));
           }
@@ -258,5 +258,12 @@ $("#off").addEventListener("click", () => invoke("screens_off_now").finally(clos
 $("#settings").addEventListener("click", () => invoke("open_main", { view: "ddc" }));
 document.addEventListener("keydown", (e) => e.key === "Escape" && close());
 document.addEventListener("contextmenu", (e) => e.preventDefault());
-listen("changed", () => load());
+// `changed` arrive souvent en même temps que la fin d'une action : un seul rechargement,
+// qui relit en DDC/CI chaque réglage affiché.
+let loadTimer;
+function loadSoon() {
+  clearTimeout(loadTimer);
+  loadTimer = setTimeout(load, 120);
+}
+listen("changed", loadSoon);
 load();
