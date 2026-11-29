@@ -1,5 +1,33 @@
 # Journal des modifications
 
+## 2.3.2
+
+Audit n° 3 (`docs/AUDIT-3.md`) : code, sécurité, documentation et interface.
+
+### Interface
+
+- Identification des écrans dupliqués : le trait entre « 1 » et « 2 » ne descend plus sur le nom de l'écran, sur la carte comme dans la tuile du plan. Les noms longs restent dans la carte, sur deux lignes au plus.
+- Fenêtre étroite : une liste déroulante passe sous son libellé au lieu de l'écraser sur trois lignes (« Mise à l'échelle »).
+- Le panneau se met à jour une seule fois après un profil, au lieu de relire deux fois ses réglages DDC/CI.
+- Textes français : espaces insécables avant « : ; ! ? % », dans les guillemets et entre un nombre et son unité ; « Aucune » au lieu d'un tiret dans le choix des entrées.
+- Accessibilité : la tuile d'un écran et les boutons de raccourci s'annoncent avec le texte affiché ; contraste de la résolution sur la tuile choisie, en thème sombre ; infobulle d'un raccourci de profil avec sa combinaison complète.
+
+### Performances
+
+- Liste des écrans 24 fois plus rapide (7,3 ms à 0,3 ms derrière un dock USB4) : le mode natif de chaque écran est lu une fois par branchement. Elle sert à chaque rafraîchissement de la fenêtre, du panneau et du menu, et à chaque raccourci de luminosité.
+- La fenêtre nomme les écrans des réglages de profil sans réénumérer l'affichage pour chacun.
+
+### Sécurité
+
+- Dépendances : url 2.5.9 et cookie 0.18.3 (RUSTSEC-2026-0592, RUSTSEC-2026-0594, sans effet connu sur MonitorMG).
+- Mises à jour : le numéro de version lu sur GitHub ne contient que des chiffres et des points.
+- Une commande de l'interface ne crée plus de préférences pour un écran qui n'est pas branché, et une mise à l'échelle au-delà de celles de l'écran est refusée (profil d'un écran 4K appliqué à un écran plus petit, sur le même connecteur du dock).
+
+### Technique
+
+- En-têtes de module et commentaires de documentation complétés ; `docs/DEVELOPPEMENT.md` à jour (version d'essai construite par `tauri build --config`).
+- 54 tests Rust, 5 tests de l'interface.
+
 ## 2.3.1
 
 Correction : avec un dock utilisé à la maison et au bureau, un écran prenait le nom et les réglages DDC/CI d'un autre.
