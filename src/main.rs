@@ -5,7 +5,7 @@
 //! (`display`), réglages (`store`), fenêtres (`views`), zone de notification (`tray`),
 //! raccourcis (`hotkeys`), surveillance (`watch`), automatismes (`auto`), ligne de commande
 //! (`cli`), mises à jour (`update`), éclairage nocturne de Windows (`nightlight`), écran et
-//! veille (`power`). Architecture et règles : docs/DEVELOPPEMENT.md.
+//! veille (`power`), économiseur d'écran (`saver`). Architecture et règles : docs/DEVELOPPEMENT.md.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -27,6 +27,7 @@ mod hotkeys;
 mod placement;
 mod power;
 mod rekey;
+mod saver;
 mod store;
 mod tray;
 mod update;
@@ -726,12 +727,14 @@ async fn night_schedule(app: AppHandle, on: bool, sun: bool, start: u32, end: u3
 /// Ouvre une des pages des paramètres de Windows que MonitorMG reprend.
 #[tauri::command]
 async fn windows_settings(page: String) -> Res<()> {
-    let uri = match page.as_str() {
-        "nightlight" => w!("ms-settings:nightlight"),
-        "power" => w!("ms-settings:powersleep"),
+    // La fenêtre de l'économiseur d'écran n'existe que dans le Panneau de configuration.
+    let (file, params) = match page.as_str() {
+        "nightlight" => (w!("ms-settings:nightlight"), PCWSTR::null()),
+        "power" => (w!("ms-settings:powersleep"), PCWSTR::null()),
+        "screensaver" => (w!("control.exe"), w!("desk.cpl,,@screensaver")),
         _ => return Err(t("Page inconnue", "Unknown page").into()),
     };
-    let r = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, w!("open"), uri, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+    let r = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, w!("open"), file, params, PCWSTR::null(), SW_SHOWNORMAL) };
     // ShellExecute renvoie une valeur supérieure à 32 quand il réussit.
     match r.0 as usize > 32 {
         true => Ok(()),
@@ -750,6 +753,145 @@ async fn power_state() -> Res<power::Power> {
 async fn power_set(app: AppHandle, id: String, dc: bool, value: u32) -> Res<()> {
     power::set(&id, dc, value)?;
     note(&app, Level::Ok, Src::Window, &power::describe(&id, dc, value));
+    Ok(())
+}
+
+/// Économiseur d'écran : réglages de Windows et bibliothèque.
+#[tauri::command]
+async fn saver_state(app: AppHandle) -> saver::View {
+    let s = store(&app).saver.clone();
+    saver::view(&s)
+}
+
+/// Active ou désactive l'économiseur ; réactivé, il reprend le dernier choisi.
+#[tauri::command]
+async fn saver_active(app: AppHandle, on: bool) -> Res<()> {
+    let s = store(&app).saver.clone();
+    if on {
+        let choice = if s.chosen.is_empty() { format!("builtin:{}", s.builtin) } else { s.chosen.clone() };
+        saver::set_path(Some(&saver::resolve(&choice, &s)?))?;
+        saver::default_timeout()?;
+    } else {
+        saver::set_path(None)?;
+    }
+    note(&app, Level::Ok, Src::Window, if on { t("Économiseur d'écran activé", "Screen saver turned on") } else { t("Économiseur d'écran désactivé", "Screen saver turned off") });
+    Ok(())
+}
+
+/// Choisit l'économiseur de Windows dans la bibliothèque, et l'active.
+#[tauri::command]
+async fn saver_choose(app: AppHandle, choice: String) -> Res<()> {
+    let s = store(&app).saver.clone();
+    saver::set_path(Some(&saver::resolve(&choice, &s)?))?;
+    saver::default_timeout()?;
+    save_with(&app, |st| {
+        if let Some(id) = choice.strip_prefix("builtin:") {
+            st.saver.builtin = id.into();
+        }
+        st.saver.chosen = choice.clone();
+        Ok(())
+    })?;
+    note(&app, Level::Ok, Src::Window, &tr!("Économiseur d'écran : {}", "Screen saver: {}", saver::name_of(&choice, &s)));
+    Ok(())
+}
+
+/// Délai d'inactivité avant l'économiseur, en secondes.
+#[tauri::command]
+async fn saver_timeout(app: AppHandle, secs: u32) -> Res<()> {
+    saver::set_timeout(secs)?;
+    note(&app, Level::Ok, Src::Window, &tr!("Économiseur d'écran après {}", "Screen saver after {}", power::duration(secs.clamp(60, 24 * 3600))));
+    Ok(())
+}
+
+/// Écran de connexion à la reprise.
+#[tauri::command]
+async fn saver_secure(app: AppHandle, on: bool) -> Res<()> {
+    saver::set_secure(on)?;
+    let what = match on {
+        true => t("Écran de connexion à la sortie de l'économiseur d'écran", "Sign-in screen when the screen saver ends"),
+        false => t("Plus d'écran de connexion à la sortie de l'économiseur d'écran", "No sign-in screen when the screen saver ends"),
+    };
+    note(&app, Level::Ok, Src::Window, what);
+    Ok(())
+}
+
+/// Réglages d'un économiseur de MonitorMG. Ni journal ni rafraîchissement : les curseurs
+/// envoient leurs valeurs pendant le glissement.
+#[tauri::command]
+async fn saver_options(app: AppHandle, id: String, options: serde_json::Value) -> Res<()> {
+    saver::check_options(&id, &options)?;
+    save_with(&app, |s| {
+        s.saver.options.insert(id, options);
+        Ok(())
+    })
+}
+
+/// Lance un économiseur plein écran, tout de suite.
+#[tauri::command]
+async fn saver_preview(app: AppHandle, choice: String) -> Res<()> {
+    let s = store(&app).saver.clone();
+    saver::preview(&choice, &s)
+}
+
+/// Fenêtre de réglage d'un économiseur de Windows ou ajouté.
+#[tauri::command]
+async fn saver_configure(app: AppHandle, choice: String) -> Res<()> {
+    let s = store(&app).saver.clone();
+    saver::configure(&choice, &s)
+}
+
+/// Ajoute un `.scr` à la bibliothèque. Le fichier arrive brut, son nom dans l'en-tête
+/// `x-file` (encodé comme une URL) : pas de chemin venu de l'interface.
+#[tauri::command]
+async fn saver_import(app: AppHandle, request: tauri::ipc::Request<'_>) -> Res<String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(t("Fichier illisible", "Unreadable file").into());
+    };
+    let name = request.headers().get("x-file").and_then(|v| v.to_str().ok()).map(saver::unescape).unwrap_or_default();
+    let item = saver::import(&name, bytes)?;
+    let (id, shown) = (item.id.clone(), item.name.clone());
+    save_with(&app, |s| {
+        s.saver.library.push(item);
+        Ok(())
+    })?;
+    note(&app, Level::Ok, Src::Window, &tr!("Économiseur « {shown} » ajouté à la bibliothèque", "Screen saver “{shown}” added to the library"));
+    Ok(id)
+}
+
+/// Nom et crédits d'un économiseur ajouté.
+#[tauri::command]
+async fn saver_edit(app: AppHandle, id: String, name: String, author: String, url: String) -> Res<()> {
+    let clean = |s: &str, n: usize| s.trim().chars().filter(|c| !c.is_control()).take(n).collect::<String>();
+    let (name, author, url) = (clean(&name, 60), clean(&author, 80), clean(&url, 200));
+    if name.is_empty() {
+        return Err(t("Donnez-lui un nom", "Give it a name").into());
+    }
+    if !url.is_empty() && !url.starts_with("https://") && !url.starts_with("http://") {
+        return Err(t("L'adresse doit commencer par https://", "The address must start with https://").into());
+    }
+    save_with(&app, |s| {
+        let item = s.saver.library.iter_mut().find(|i| i.id == id).ok_or(t("Économiseur introuvable", "Screen saver not found"))?;
+        (item.name, item.author, item.url) = (name, author, url);
+        Ok(())
+    })
+}
+
+/// Retire un économiseur ajouté, sauf s'il est celui de Windows.
+#[tauri::command]
+async fn saver_remove(app: AppHandle, id: String) -> Res<()> {
+    let s = store(&app).saver.clone();
+    if saver::view(&s).current == format!("user:{id}") {
+        return Err(t("C'est l'économiseur de Windows : choisissez-en d'abord un autre", "It's the Windows screen saver: choose another one first").into());
+    }
+    let item = save_with(&app, |st| {
+        let at = st.saver.library.iter().position(|i| i.id == id).ok_or(t("Économiseur introuvable", "Screen saver not found"))?;
+        if st.saver.chosen == format!("user:{id}") {
+            st.saver.chosen.clear();
+        }
+        Ok(st.saver.library.remove(at))
+    })?;
+    saver::delete_file(&item);
+    note(&app, Level::Ok, Src::Window, &tr!("Économiseur « {} » retiré de la bibliothèque", "Screen saver “{}” removed from the library", item.name));
     Ok(())
 }
 
@@ -1313,6 +1455,10 @@ fn main() {
 
     let args: Vec<String> = std::env::args().collect();
     let context = tauri::generate_context!();
+    // Lancé par Windows comme économiseur d'écran (MonitorMG.scr), ou pour son aperçu.
+    if let Some(mode) = saver::mode(&args) {
+        return saver::run(mode, context);
+    }
     match cli::parse(&args) {
         Some(Err(e)) => return cli::refuse(&e),
         // L'état se lit ici même : la sortie standard est celle de ce processus.
@@ -1386,6 +1532,17 @@ fn main() {
             windows_settings,
             power_state,
             power_set,
+            saver_state,
+            saver_active,
+            saver_choose,
+            saver_timeout,
+            saver_secure,
+            saver_options,
+            saver_preview,
+            saver_configure,
+            saver_import,
+            saver_edit,
+            saver_remove,
             profile_include,
             profile_shortcut,
             set_autostart,
@@ -1425,6 +1582,7 @@ fn main() {
             update::watch(h.clone());
             let night = h.clone();
             nightlight::watch(move || changed(&night));
+            thread::spawn(saver::refresh);
             if !hidden {
                 show_main(&h);
             }

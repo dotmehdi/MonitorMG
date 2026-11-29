@@ -82,6 +82,19 @@
   // ?night=none : jamais enregistré sur ce PC.
   state.night = q.get("night") === "none" ? null : { on: true, strength: 62, schedule: true, sun: false, start: 21 * 60 + 30, end: 7 * 60, located: false };
   state.night_hotkey = null;
+  // Économiseur : ?saver=off (aucun), ?saver=windows (Bulles), sinon le logo de MonitorMG.
+  const saverMode = q.get("saver");
+  const saver = {
+    active: saverMode !== "off",
+    timeout: 600,
+    secure: false,
+    managed: q.get("managed") === "1",
+    current: saverMode === "off" ? "" : saverMode === "windows" ? "windows:bubbles.scr" : "builtin:logo",
+    builtin: "logo",
+    options: { logo: { logo: "dvd", size: 22, speed: 4, corners: true } },
+    windows: [["bubbles.scr", L("Bulles", "Bubbles")], ["mystify.scr", "Mystify"], ["photoscreensaver.scr", "Photos"], ["ribbons.scr", L("Rubans", "Ribbons")], ["sstext3d.scr", L("Texte 3D", "3D Text")], ["scrnsave.scr", L("Vide", "Blank")]],
+    library: [{ id: "a1", name: "Aquarium", author: "Jeanne Martin", url: "https://exemple.fr/aquarium", file: "Aquarium.scr" }, { id: "a2", name: "Feux", author: "", url: "", file: "Feux.scr" }],
+  };
   // ?desktop=1 : PC de bureau, sans batterie ni capot.
   const desktop = q.get("desktop") === "1";
   const power = {
@@ -153,6 +166,19 @@
         if (cmd === "set_advanced") state.advanced = { ...args.advanced };
         if (cmd === "night_on") state.night.on = args.on;
         if (cmd === "power_state") return structuredClone(power);
+        if (cmd === "saver_state") return structuredClone(saver);
+        if (cmd === "saver_active") saver.active = args.on;
+        if (cmd === "saver_choose") Object.assign(saver, { current: args.choice, active: true }, args.choice.startsWith("builtin:") ? { builtin: args.choice.slice(8) } : {});
+        if (cmd === "saver_timeout") saver.timeout = args.secs;
+        if (cmd === "saver_secure") saver.secure = args.on;
+        if (cmd === "saver_options") saver.options[args.id] = args.options;
+        if (cmd === "saver_edit") Object.assign(saver.library.find((i) => i.id === args.id), { name: args.name, author: args.author, url: args.url });
+        if (cmd === "saver_remove") saver.library = saver.library.filter((i) => i.id !== args.id);
+        if (cmd === "saver_import") {
+          const id = String(Date.now());
+          saver.library.push({ id, name: "Nouveau", author: "", url: "", file: "Nouveau.scr" });
+          return id;
+        }
         if (cmd === "power_set") {
           const v = power.values[args.id];
           v[args.dc ? 1 : 0] = args.value;

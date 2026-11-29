@@ -1,0 +1,6 @@
+{
+  "identifier": "saver",
+  "description": "Économiseur d'écran plein écran (MonitorMG.scr) : une seule commande, pour le quitter.",
+  "windows": ["saver-*"],
+  "permissions": ["allow-saver-exit"]
+}

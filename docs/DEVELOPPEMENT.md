@@ -15,6 +15,7 @@ Rust + [Tauri 2](https://tauri.app). L'interface est en HTML, CSS et JavaScript,
 | `src/auto.rs` | Automatismes : luminosité selon l'heure (`Schedule`), profils à heure fixe, au changement d'alimentation et au lancement d'un programme (`Triggers`). |
 | `src/nightlight.rs` | Éclairage nocturne de Windows : relecture et écriture des deux valeurs du CloudStore (état, réglages) au format Bond compact, en ne changeant que les champs voulus et en faisant avancer l'horodatage ; surveillance des deux clés (`RegNotifyChangeKeyValue`). |
 | `src/power.rs` | Écran et veille, boutons et capot : réglages du mode d'alimentation actif (`PowerRead/WriteAC/DCValueIndex`, puis `PowerSetActiveScheme` pour les appliquer), capacités de la machine (`GetPwrCapabilities` : batterie, capot, boutons, veille, veille prolongée). |
+| `src/saver.rs` | Économiseur d'écran : réglages de Windows (`SCRNSAVE.EXE`, `SystemParametersInfo` pour l'activation, le délai et l'écran de connexion), bibliothèque (économiseurs de MonitorMG, de Windows, `.scr` ajoutés), `MonitorMG.scr` et le mode plein écran (`mode`, `run`). |
 | `src/dim.rs` | Luminosité logicielle : voiles sombres (fenêtres en couches, traversées par les clics) posés par le thread de surveillance sur les écrans sans luminosité matérielle. |
 | `src/placement.rs` | Place des fenêtres d'un profil : relevé (`EnumWindows`, `GetWindowPlacement`), association aux fenêtres ouvertes (`pair`), remise en place. |
 | `src/rekey.rs` | Écrans renumérotés par Windows (pilote réinstallé ou mis à jour, écran rebranché ailleurs) : profils rattachés à l'écran branché du même modèle, sur le même adaptateur (`matches`, `run`). Identité de chaque écran branché pour ses préférences DDC/CI (`ids`), reprise des préférences rangées par connecteur avant la 2.3.1 (`adopt`). |
@@ -22,7 +23,7 @@ Rust + [Tauri 2](https://tauri.app). L'interface est en HTML, CSS et JavaScript,
 | `src/update.rs` | Mises à jour : vérification (API des releases de GitHub), téléchargement de l'installateur et de `SHA256SUMS.txt` par WinHTTP, empreinte SHA-256 par l'API de chiffrement de Windows, installation. |
 | `src/store.rs` | Profils et réglages (`config.json`, réparés à la lecture), préférences DDC/CI par écran (`Screen`, `Feature`) et du panneau (`Panel`, `OffMode`, `PowerSignal`), mode portable, raccourcis bureau, couleur d'accent. |
 | `src/journal.rs` | Journal d'activité : une ligne JSON par événement (`Level`), écrite en un seul appel, fichier tournant à 512 Ko. Il nourrit la vue Activité et sert au diagnostic. |
-| `ui/` | Interface : `index.html`, `app.js`, `style.css`, `i18n.js` (traduction anglaise), `common.js` (outils partagés : `el`, envoi `latest`, aimantation `snap`), `vcp.js` (noms MCCS des codes et valeurs), le panneau de la zone de notification (`flyout.html`, `flyout.js`), plus les fenêtres de confirmation et d'identification. |
+| `ui/` | Interface : `index.html`, `app.js`, `style.css`, `i18n.js` (traduction anglaise), `savers.js` (les économiseurs de MonitorMG, partagés par l'aperçu de la page et `saver.html`, la page plein écran), `common.js` (outils partagés : `el`, envoi `latest`, aimantation `snap`), `vcp.js` (noms MCCS des codes et valeurs), le panneau de la zone de notification (`flyout.html`, `flyout.js`), plus les fenêtres de confirmation et d'identification. |
 | `tests/` | Tests des fonctions pures de l'interface (`node --test`). |
 | `.github/workflows/ci.yml` | Intégration continue : Clippy, tests Rust, tests de l'interface. |
 | `capabilities/` | Permissions par fenêtre : la fenêtre principale appelle les commandes de l'application, le panneau celles qu'il affiche, la confirmation une seule, l'identification aucune. |
@@ -68,6 +69,14 @@ La bascule d'entrée (`@input|<clé d'écran>` parmi les propriétaires de racco
 
 Windows n'a pas d'API pour l'éclairage nocturne : il le range dans deux valeurs binaires du registre (`CloudStoreStoreDefaultAccountCurrent`, état et réglages) et applique toute écriture dont l'horodatage avance. Chaque valeur est une enveloppe (horodatage en secondes Unix) autour d'une structure Bond compacte : champs numérotés dans l'ordre croissant, entiers en VLQ (en zigzag s'ils sont signés), valeurs par défaut omises. État : champ 0 présent si allumé, 10 si le changement est manuel, 20 l'heure du changement (FILETIME). Réglages : 0 planification, 10 présent pour des heures définies (absent : du coucher au lever du soleil), 20 et 30 heures de début et de fin, 40 température (1200 à 6500 K ; l'intensité de Windows en est la lecture linéaire, 4000 K par défaut). `nightlight.rs` relit toute la valeur, refuse une forme inattendue, ne remplace que les champs voulus et réécrit le reste octet pour octet (testé sur les valeurs relevées). Le format est aussi décrit par le crate sem-reg, dont le code n'est pas repris. Les deux clés sont surveillées : un changement venu de Windows (planification, page Écran) rafraîchit la fenêtre, le panneau et le menu.
 
+### Économiseur d'écran
+
+Windows lance l'économiseur choisi (`HKCU\Control Panel\Desktop\SCRNSAVE.EXE`, un programme en `.scr`) avec `/s` après le délai d'inactivité, `/p <fenêtre>` pour l'aperçu de sa fenêtre de réglage, `/c` pour ses réglages. MonitorMG le choisit et l'active comme cette fenêtre : valeur `SCRNSAVE.EXE` écrite ou retirée (« (Aucun) »), puis `SPI_SETSCREENSAVEACTIVE` ; le délai et l'écran de connexion passent par `SystemParametersInfo`. Une stratégie de groupe qui impose ces réglages est signalée, et les commandes sont désactivées.
+
+Les économiseurs de MonitorMG sont des animations sur canevas (`ui/savers.js`), écrites ici : recréations de classiques, sans code ni image des originaux, chacune avec son crédit. `MonitorMG.scr` est un lien vers l'exécutable posé à côté de lui (une copie si le disque ne sait pas faire de lien, dans le dossier des données si celui de l'exécutable est en lecture seule), refait au démarrage s'il ne correspond plus. Lancé avec `/s`, l'exécutable ne démarre pas l'application : `saver::run` ouvre une fenêtre plein écran par écran actif (`saver.html`, capacité `saver` : la seule commande `saver_exit`), avec l'économiseur et ses réglages lus dans `config.json`, et quitte au premier clic, à la première touche ou dès que la souris bouge de plus de 8 px. `/p` laisse l'aperçu de Windows noir, `/c` renvoie à MonitorMG. L'aperçu lancé depuis la page passe `--saver <id>` en plus de `/s`.
+
+Les `.scr` ajoutés sont envoyés bruts par l'interface (`saver_import`, nom dans l'en-tête `x-file`), vérifiés (en-tête « MZ », 64 Mo au plus) et copiés dans `economiseurs\` du dossier des données, avec leurs crédits (nom, auteur, site). À la désinstallation, `MonitorMG.scr` est retiré et désélectionné ; un économiseur de la bibliothèque l'est aussi quand les données sont supprimées.
+
 ### Luminosité logicielle
 
 `display::monitors()` donne à chaque écran actif sa luminosité matérielle (`LEVELS`) ou, à défaut, logicielle (`SOFT`, 100 % par défaut) avec `soft: true`. Le repli n'existe que dans l'application en marche (`enable_soft`) et après une première lecture matérielle : avant, tout écran paraîtrait muet. `set_brightness` note alors le niveau et demande au thread de surveillance (`WM_VEILS`) de mettre les voiles à jour ; `dim::sync` crée, déplace ou retire une fenêtre par écran d'après `display::veils()`. Un écran qui répond enfin en DDC/CI quitte `SOFT` à la relecture. Les profils n'enregistrent que la luminosité matérielle.
@@ -101,7 +110,7 @@ Pour piloter la fenêtre d'une copie lancée hors de `target/`, `WEBVIEW2_ADDITI
 ## Commandes
 
 ```
-cargo test                     # 63 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
+cargo test                     # 66 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
 cargo test -- --ignored        # test réel de la luminosité, écran par écran (modifie puis rétablit)
 cargo clippy --all-targets     # aucun avertissement attendu, lints de verrous compris
 cargo audit                    # vulnérabilités connues des dépendances

@@ -13,6 +13,7 @@
       <button class="nav-item" data-view="ddc"><span class="i" aria-hidden="true">&#xE9E9;</span>DDC/CI</button>
       <button class="nav-item" data-view="night"><span class="i" aria-hidden="true">&#xF08C;</span>Éclairage nocturne</button>
       <button class="nav-item" data-view="power"><span class="i" aria-hidden="true">&#xE7E8;</span>Alimentation</button>
+      <button class="nav-item" data-view="saver"><span class="i" aria-hidden="true">&#xE7F7;</span>Économiseur d'écran</button>
       <button class="nav-item" data-view="activity"><span class="i" aria-hidden="true">&#xE81C;</span>Activité<span class="nav-dot" id="activity-dot" hidden></span></button>
       <button class="nav-item" data-view="settings"><span class="i" aria-hidden="true">&#xE713;</span>Paramètres</button>
     </nav>
@@ -130,6 +131,28 @@
       <div class="page-body">
         <p class="lede">Les réglages de Windows eux-mêmes, ceux du mode d'alimentation actif : ce que vous réglez ici est ce que montrent les paramètres de Windows, et inversement.</p>
         <div id="power" class="settings-body"></div>
+      </div>
+    </section>
+
+    <section class="view view-page" id="view-saver" aria-labelledby="saver-title" hidden>
+      <header class="toolbar">
+        <div class="title-block">
+          <h1 id="saver-title">Économiseur d'écran</h1>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn" id="saver-show" title="Lancer l'économiseur choisi, en plein écran : bougez la souris pour en sortir">
+            <span class="i" aria-hidden="true">&#xE768;</span>Aperçu
+          </button>
+          <button class="btn" id="saver-windows" title="Ouvrir la fenêtre Économiseur d'écran de Windows">
+            <span class="i" aria-hidden="true">&#xE8A7;</span>Paramètres de Windows
+          </button>
+        </div>
+      </header>
+      <div class="page-body">
+        <p class="lede">L'économiseur d'écran de Windows lui-même : ce que vous réglez ici est ce que montre sa fenêtre dans Windows. Aux économiseurs de Windows s'ajoutent ceux de MonitorMG et ceux que vous apportez.</p>
+        <div id="saver" class="settings-body"></div>
+        <input type="file" id="saver-file" accept=".scr" hidden>
+        <input type="file" id="saver-image" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif" hidden>
       </div>
     </section>
 
@@ -327,6 +350,7 @@
   <script src="i18n.js"></script>
   <script src="common.js"></script>
   <script src="vcp.js"></script>
+  <script src="savers.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

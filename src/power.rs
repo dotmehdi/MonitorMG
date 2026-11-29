@@ -116,7 +116,7 @@ pub fn set(id: &str, dc: bool, value: u32) -> Res<()> {
 }
 
 /// Délai lisible : « jamais », « 10 min », « 2 h ».
-fn duration(secs: u32) -> String {
+pub(crate) fn duration(secs: u32) -> String {
     match secs {
         0 => t("jamais", "never").into(),
         s if s % 3600 == 0 => format!("{}h", s / 3600),

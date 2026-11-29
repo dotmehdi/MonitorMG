@@ -2009,6 +2009,63 @@ option::checkmark {
   color: var(--text-2);
 }
 
+/* Économiseur d'écran : bibliothèque en rangées à choix, réglages et aperçu sous la ligne choisie. */
+.saver-sub {
+  margin: var(--s4) 0 var(--s2);
+  font: 600 12px/16px var(--font);
+  color: var(--text-2);
+}
+
+.saver-pick {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  cursor: pointer;
+}
+
+.saver-pick input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.saver-text {
+  display: grid;
+  min-width: 0;
+}
+
+.saver-text small {
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.saver-item.current {
+  border-color: var(--accent);
+}
+
+.saver-actions {
+  display: inline-flex;
+  gap: var(--s1);
+}
+
+.saver-panel {
+  display: grid;
+  gap: var(--s3);
+  padding: var(--s3) 0 var(--s4) var(--s6);
+}
+
+.saver-preview {
+  display: block;
+  width: min(100%, 360px);
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--stroke-2);
+  border-radius: var(--r);
+  background: #000;
+}
+
 /* Pages réglées par des rangées : un peu d'air sous le texte d'introduction. */
 .lede + .settings-body {
   margin-top: var(--s4);
@@ -2112,4 +2169,20 @@ option::checkmark {
 .dialog .triggers .input,
 .dialog .triggers select {
   width: 168px;
+}
+
+/* ------------------------------------------------------------ économiseur plein écran */
+
+/* Noir pur, à dessein : sur un écran OLED, des pixels éteints. Pas de curseur. */
+html body.saver-page {
+  margin: 0;
+  overflow: hidden;
+  background: #000;
+  cursor: none;
+}
+
+.saver-page canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
 }

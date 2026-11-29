@@ -497,6 +497,9 @@ pub struct Store {
     pub auto_update: AutoUpdate,
     #[serde(default)]
     pub advanced: Advanced,
+    /// Économiseur d'écran : celui de MonitorMG et ses réglages, la bibliothèque.
+    #[serde(default)]
+    pub saver: crate::saver::Saver,
     /// Écrans branchés : clé de connecteur → clé de leurs préférences dans `screens`.
     /// Tenu à jour par `rekey::run`, jamais enregistré.
     #[serde(skip)]
@@ -560,6 +563,7 @@ impl Store {
         self.identify = self.identify.checked();
         self.panel = self.panel.checked();
         self.advanced = self.advanced.checked();
+        self.saver = std::mem::take(&mut self.saver).checked();
         for sc in self.screens.values_mut() {
             *sc = std::mem::take(sc).repaired();
         }
