@@ -11,7 +11,7 @@ use crate::store;
 use serde::{Deserialize, Serialize};
 use std::collections::{hash_map::Entry, BTreeMap, BTreeSet, HashMap, HashSet};
 use std::mem::size_of;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{mpsc, Mutex, MutexGuard, OnceLock, PoisonError};
 use windows::core::{w, BOOL, BSTR, HRESULT, HSTRING, PCWSTR};
 use windows::Win32::Devices::Display::*;
@@ -1294,6 +1294,30 @@ fn ddc_read(h: HANDLE, code: u8) -> Option<Vcp> {
 /// Travail confié au thread WMI ; renvoie faux si la connexion semble perdue.
 type WmiJob = Box<dyn FnOnce(&IWbemServices) -> bool + Send>;
 static WMI: OnceLock<mpsc::Sender<WmiJob>> = OnceLock::new();
+/// Attente maximale d'une réponse de WMI, en secondes (réglage avancé, 5 par défaut).
+/// L'appelant tient le verrou du bus DDC/CI : une attente sans fin figerait tous les écrans.
+static WMI_WAIT: AtomicU64 = AtomicU64::new(5);
+/// Un travail WMI n'a pas répondu à temps et n'a pas encore rendu la main : les appels
+/// suivants échouent aussitôt au lieu d'attendre chacun le délai.
+static WMI_STUCK: AtomicBool = AtomicBool::new(false);
+
+/// Règle l'attente maximale d'une réponse de WMI (1 à 60 s).
+pub fn set_wmi_wait(secs: u64) {
+    WMI_WAIT.store(secs.clamp(1, 60), Ordering::Relaxed);
+}
+
+fn wmi_wait() -> std::time::Duration {
+    std::time::Duration::from_secs(WMI_WAIT.load(Ordering::Relaxed))
+}
+
+/// Réponse d'un travail confié à un autre thread, attendue au plus `wait`. Sans réponse,
+/// `stuck` est levé ; le thread le baisse quand le travail rend enfin la main.
+fn answer<T>(rx: &mpsc::Receiver<Option<T>>, wait: std::time::Duration, stuck: &AtomicBool) -> Option<T> {
+    rx.recv_timeout(wait).unwrap_or_else(|_| {
+        stuck.store(true, Ordering::SeqCst);
+        None
+    })
+}
 
 /// Connexion à `ROOT\WMI`, où se règle la luminosité des écrans intégrés.
 fn wmi_connect() -> Option<IWbemServices> {
@@ -1324,6 +1348,7 @@ fn wmi<T: Send + 'static>(f: impl FnOnce(&IWbemServices) -> Option<T> + Send + '
                 if !svc.as_ref().is_some_and(job) {
                     svc = None;
                 }
+                WMI_STUCK.store(false, Ordering::SeqCst);
             }
         });
         tx
@@ -1335,8 +1360,11 @@ fn wmi<T: Send + 'static>(f: impl FnOnce(&IWbemServices) -> Option<T> + Send + '
         let _ = rtx.send(r);
         ok
     });
+    if WMI_STUCK.load(Ordering::SeqCst) {
+        return None;
+    }
     tx.send(job).ok()?;
-    rrx.recv().ok().flatten()
+    answer(&rrx, wmi_wait(), &WMI_STUCK)
 }
 
 /// Objet WMI de l'écran dont le nom d'instance commence par `id`.
@@ -1346,7 +1374,9 @@ fn wmi_find(svc: &IWbemServices, class: &str, id: &str) -> Option<IWbemClassObje
     let rows = unsafe { svc.ExecQuery(&BSTR::from("WQL"), &BSTR::from(q.as_str()), flags, None) }.ok()?;
     loop {
         let (mut row, mut n) = ([None], 0);
-        unsafe { rows.Next(WBEM_INFINITE, &mut row, &mut n) }.ok().ok()?;
+        // Délai en ms : un dépassement rend la main sans ligne, la recherche échoue.
+        let ms = i32::try_from(wmi_wait().as_millis()).unwrap_or(i32::MAX);
+        unsafe { rows.Next(ms, &mut row, &mut n) }.ok().ok()?;
         let o = row[0].take()?;
         let mut v = VARIANT::default();
         unsafe { o.Get(w!("InstanceName"), 0, &mut v, None, None) }.ok()?;
@@ -1886,6 +1916,20 @@ mod tests {
         assert_eq!(Range::FULL.to_hw(42), 42);
         assert!(!Range(50, 50).valid() && !Range(0, 101).valid() && Range(0, 100).valid());
         assert_eq!((percent((50, 100)), percent((32, 64)), percent((15, 3)), percent((1, 0))), (Some(50), Some(50), Some(100), None));
+    }
+
+    #[test]
+    fn a_silent_wmi_job_gives_up_and_marks_the_thread_stuck() {
+        let stuck = AtomicBool::new(false);
+        let wait = std::time::Duration::from_millis(50);
+        let (tx, rx) = mpsc::channel();
+        tx.send(Some(7)).unwrap();
+        assert_eq!(answer(&rx, wait, &stuck), Some(7));
+        assert!(!stuck.load(Ordering::SeqCst));
+        // Pas de réponse dans le délai : rien, et le thread est noté bloqué.
+        let started = std::time::Instant::now();
+        assert_eq!(answer::<u32>(&rx, wait, &stuck), None);
+        assert!(stuck.load(Ordering::SeqCst) && started.elapsed() < std::time::Duration::from_secs(1));
     }
 
     #[test]

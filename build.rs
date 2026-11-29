@@ -43,6 +43,7 @@ const COMMANDS: &[&str] = &[
     "download_update",
     "install_update",
     "set_auto_update",
+    "set_advanced",
     "profile_include",
     "profile_shortcut",
     "set_autostart",

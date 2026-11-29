@@ -9,6 +9,7 @@ use std::ffi::c_void;
 use std::fs;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 use windows::Win32::Networking::WinHttp::*;
 use windows::Win32::Security::Cryptography::{BCryptHash, BCRYPT_SHA256_ALG_HANDLE};
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
@@ -28,6 +29,8 @@ const REPO: &str = "dotmehdi/MonitorMG";
 /// Page de la dernière version, ouverte dans le navigateur à la demande.
 const RELEASES: PCWSTR = w!("https://github.com/dotmehdi/MonitorMG/releases/latest");
 const DAY: Duration = Duration::from_secs(24 * 3600);
+/// Réveil du fil des vérifications quotidiennes.
+const HOUR: Duration = Duration::from_secs(3600);
 /// Une réponse plus longue n'est pas celle qu'on attend.
 const MAX_BODY: usize = 512 * 1024;
 /// L'installateur pèse 4 Mo ; au-delà de cette taille, ce n'est pas lui.
@@ -35,6 +38,8 @@ const MAX_SETUP: usize = 64 * 1024 * 1024;
 
 /// Version publiée plus récente que celle-ci, d'après la dernière vérification.
 static NEWER: Mutex<Option<String>> = Mutex::new(None);
+/// Heure (de l'horloge) de la dernière vérification, quotidienne ou demandée.
+static LAST: Mutex<Option<SystemTime>> = Mutex::new(None);
 
 /// Où en est la version trouvée.
 #[derive(Clone, PartialEq)]
@@ -182,6 +187,8 @@ fn get(url: &str, max: usize) -> Res<Vec<u8>> {
 /// Interroge GitHub. Renvoie la version disponible si elle est plus récente que celle-ci,
 /// et la garde pour l'interface.
 pub(crate) fn check() -> Res<Option<String>> {
+    // Un échec compte aussi : on ne réessaie que le lendemain, comme avant.
+    *lock(&LAST) = Some(SystemTime::now());
     let failed = |e: String| tr!("Vérification des mises à jour impossible. {e}", "Can't check for updates. {e}");
     let body = get(&format!("{API}/repos/{REPO}/releases/latest"), MAX_BODY).map_err(failed)?;
     let tag = latest_tag(&String::from_utf8_lossy(&body)).ok_or_else(|| failed(t("Réponse inattendue de GitHub", "Unexpected answer from GitHub").into()))?;
@@ -358,7 +365,10 @@ pub(crate) fn install(app: &AppHandle) -> Res<()> {
     Ok(())
 }
 
-/// Une vérification par jour, tant que l'option est activée.
+/// Une vérification par jour, tant que l'option est activée. Le fil se réveille chaque
+/// heure et compare l'horloge à la dernière vérification : une attente de 24 h ne compte
+/// pas le temps passé en veille, un PC mis en veille chaque soir vérifierait bien moins
+/// souvent (audit n° 3, A3-19).
 pub(crate) fn watch(app: AppHandle) {
     thread::spawn(move || {
         // Téléchargements d'avant : installés ou abandonnés, ils ne servent plus.
@@ -366,12 +376,19 @@ pub(crate) fn watch(app: AppHandle) {
         // Le démarrage d'abord : la vérification n'a rien d'urgent.
         thread::sleep(Duration::from_secs(60));
         loop {
-            if store(&app).updates {
+            let last = *lock(&LAST);
+            if store(&app).updates && due(last, SystemTime::now()) {
                 check_quietly(&app);
             }
-            thread::sleep(DAY);
+            thread::sleep(HOUR);
         }
     });
+}
+
+/// Vérification due : jamais faite, ou faite il y a un jour ou plus. Une horloge remise en
+/// arrière la rend due aussi : une vérification de trop vaut mieux qu'aucune.
+fn due(last: Option<SystemTime>, now: SystemTime) -> bool {
+    last.is_none_or(|l| now.duration_since(l).map_or(true, |d| d >= DAY))
 }
 
 /// Ouvre la page de la dernière version dans le navigateur.
@@ -388,6 +405,17 @@ pub(crate) fn open_releases() -> Res<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_check_is_due_once_a_day_by_the_clock() {
+        let t0 = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
+        assert!(due(None, t0));
+        assert!(!due(Some(t0), t0 + Duration::from_secs(23 * 3600)));
+        // Une nuit de veille compte : l'horloge, elle, a avancé.
+        assert!(due(Some(t0), t0 + DAY));
+        // Horloge remise en arrière : due, pour repartir de la nouvelle heure.
+        assert!(due(Some(t0), t0 - HOUR));
+    }
 
     #[test]
     fn versions_are_compared_as_numbers() {

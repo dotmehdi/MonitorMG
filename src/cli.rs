@@ -148,7 +148,7 @@ pub(crate) fn alone(cmd: Cmd) {
     let mut s = store::Store::load();
     follow_screens_alone(&mut s, src);
     let screens = s.by_key();
-    display::tune(screens.iter().map(|(k, sc)| (k.clone(), sc.tune())).collect());
+    s.tune_engine();
     let r = match cmd {
         Cmd::Brightness { pct, screen } => {
             display::read_brightness();
@@ -193,7 +193,7 @@ pub(crate) fn print_state() {
     console();
     let mut s = store::Store::load();
     follow_screens_alone(&mut s, Src::Command.label());
-    display::tune(s.by_key().iter().map(|(k, sc)| (k.clone(), sc.tune())).collect());
+    s.tune_engine();
     display::read_brightness();
     let state = state_json(&s, &display::monitors().unwrap_or_default(), &display::signature().unwrap_or_default());
     let _ = writeln!(std::io::stdout(), "{}", serde_json::to_string_pretty(&state).unwrap_or_default());

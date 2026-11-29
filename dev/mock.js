@@ -78,6 +78,7 @@
   state.update = q.get("update");
   state.update_step = state.update ? q.get("step") : null;
   state.auto_update = { download: false, install: false, silent: true, keep_data: true };
+  state.advanced = { wmi_wait: 5 };
   state.profiles[1].extras = extras(pct(150), "", pct(60));
   state.profiles[2].extras = extras(pct(100), "", "");
   state.profiles[3].extras = extras(pct(200), L("activé", "on"), pct(60));
@@ -134,6 +135,7 @@
         if (cmd === "download_update") state.update_step = "ready";
         if (cmd === "install_update") state.update_step = "install";
         if (cmd === "set_auto_update") state.auto_update = { ...args.auto };
+        if (cmd === "set_advanced") state.advanced = { ...args.advanced };
         if (cmd === "open_releases") console.log("ouverture de la page des versions");
         if (cmd === "input_hotkey") state.screens[args.key].input_hotkey = args.hotkey;
         if (cmd === "profile_include") state.profiles.find((p) => p.id === args.id).extras.find((x) => x.id === args.setting).on = args.on;

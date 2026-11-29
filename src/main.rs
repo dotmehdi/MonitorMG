@@ -176,6 +176,7 @@ struct View {
     /// « download », « ready » ou « install » : où en est la version trouvée.
     update_step: Option<&'static str>,
     auto_update: store::AutoUpdate,
+    advanced: store::Advanced,
 }
 
 /// Valeur d'un réglage DDC/CI : en % pour un réglage continu, brute pour un réglage à
@@ -203,7 +204,7 @@ async fn state(app: AppHandle) -> Res<View> {
     // Noms des écrans pour les réglages des profils : ceux qu'on vient de lire, sans
     // relancer une énumération complète par profil, réglage et écran.
     let names: BTreeMap<&str, &str> = monitors.iter().map(|m| (m.key.as_str(), m.name.as_str())).collect();
-    let (profiles, confirm, identify, hotkeys, panel, mut screens, schedule, (updates, auto_update)) = {
+    let (profiles, confirm, identify, hotkeys, panel, mut screens, schedule, (updates, auto_update, advanced)) = {
         let s = store(&app);
         let views = s
             .profiles
@@ -222,7 +223,7 @@ async fn state(app: AppHandle) -> Res<View> {
                     .collect(),
             })
             .collect();
-        (views, s.confirm, s.identify, [s.off_hotkey.clone(), s.up_hotkey.clone(), s.down_hotkey.clone()], s.panel.clone(), s.by_key(), s.schedule.clone(), (s.updates, s.auto_update))
+        (views, s.confirm, s.identify, [s.off_hotkey.clone(), s.up_hotkey.clone(), s.down_hotkey.clone()], s.panel.clone(), s.by_key(), s.schedule.clone(), (s.updates, s.auto_update, s.advanced))
     };
     let [off_hotkey, up_hotkey, down_hotkey] = hotkeys;
     for m in &monitors {
@@ -255,6 +256,7 @@ async fn state(app: AppHandle) -> Res<View> {
         update: update::newer(),
         update_step: update::step(),
         auto_update,
+        advanced,
     })
 }
 
@@ -681,6 +683,17 @@ async fn set_auto_update(app: AppHandle, auto: store::AutoUpdate) -> Res<()> {
     Ok(())
 }
 
+/// Réglages avancés : enregistrés, puis appliqués au moteur d'affichage.
+#[tauri::command]
+async fn set_advanced(app: AppHandle, advanced: store::Advanced) -> Res<()> {
+    save_with(&app, |s| {
+        s.advanced = advanced.checked();
+        Ok(())
+    })?;
+    retune(&app);
+    Ok(())
+}
+
 #[tauri::command]
 async fn open_releases() -> Res<()> {
     update::open_releases()
@@ -790,9 +803,9 @@ fn mode_label(name: &str, w: u32, h: u32, hz: u32) -> String {
     tr!("{name} : {w} × {h} à {hz} Hz", "{name}: {w} × {h} at {hz} Hz")
 }
 
-/// Applique les préférences DDC/CI au moteur d'affichage.
+/// Applique les préférences DDC/CI et l'attente de WMI au moteur d'affichage.
 fn retune(app: &AppHandle) {
-    display::tune(store(app).by_key().iter().map(|(k, s)| (k.clone(), s.tune())).collect());
+    store(app).tune_engine();
 }
 
 /// Rattache les profils aux écrans dont Windows a changé l'identifiant de connecteur et
@@ -1155,7 +1168,7 @@ fn apply_from_desktop(id: &str) {
     let mut s = store::Store::load();
     follow_screens_alone(&mut s, desk);
     // Préférences DDC/CI comprises : écran bloqué, plage et code de la luminosité.
-    display::tune(s.by_key().iter().map(|(k, sc)| (k.clone(), sc.tune())).collect());
+    s.tune_engine();
     let Some(p) = s.profiles.iter().find(|p| p.id == id || p.name == id) else {
         let e = tr!("Profil « {id} » introuvable", "Profile “{id}” not found");
         journal::write(Level::Error, desk, &e);
@@ -1279,6 +1292,7 @@ fn main() {
             download_update,
             install_update,
             set_auto_update,
+            set_advanced,
             profile_include,
             profile_shortcut,
             set_autostart,

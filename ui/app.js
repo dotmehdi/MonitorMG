@@ -1183,6 +1183,10 @@ function renderSettings() {
   $("#id-lit").value = S.identify.lit == null ? "" : String(S.identify.lit);
   $("#id-dim").value = String(S.identify.dim);
   $("#step").value = String(S.panel.step);
+  // Une valeur réglée à la main dans le fichier reste visible, même hors de la liste.
+  const wait = String(S.advanced.wmi_wait);
+  if (![...$("#wmi-wait").options].some((o) => o.value === wait)) $("#wmi-wait").append(el("option", { value: wait, text: `${wait} s` }));
+  $("#wmi-wait").value = wait;
   const rows = [
     ...S.profiles.filter((p) => p.hotkey).map((p) => [t("Appliquer {0}, partout dans Windows", p.name), keyParts(p.hotkey)]),
     ...S.monitors.filter((m) => S.screens[m.key]?.input_hotkey).map((m) => [t("Basculer l'entrée de {0}, partout dans Windows", m.name), keyParts(S.screens[m.key].input_hotkey)]),
@@ -1557,6 +1561,7 @@ const saveIdentify = () => run("set_identify", { lit: $("#id-lit").value === "" 
 $("#id-lit").addEventListener("change", saveIdentify);
 $("#id-dim").addEventListener("change", saveIdentify);
 $("#topology").addEventListener("change", (e) => run("set_topology", { kind: e.target.value }));
+$("#wmi-wait").addEventListener("change", (e) => run("set_advanced", { advanced: { ...S.advanced, wmi_wait: Number(e.target.value) } }));
 
 document.addEventListener("keydown", (e) => {
   if ($("#dlg").open || e.target.matches("input:not([type=radio]):not([type=checkbox]):not([type=range]), select")) return;

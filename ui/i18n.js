@@ -179,6 +179,10 @@ const EN = {
   "Les fenêtres sont celles ouvertes à l'enregistrement du profil ; « Remplacer par l'affichage actuel » les met à jour.":
     "The windows are those open when the profile was saved; “Replace with current setup” updates them.",
   "Mises à jour": "Updates",
+  Avancé: "Advanced",
+  "Attente de l'écran intégré": "Built-in display timeout",
+  "Délai laissé à Windows pour lire ou régler la luminosité de l'écran d'un portable. Passé ce délai, il est indiqué sans réponse et les autres écrans restent réglables":
+    "Time given to Windows to read or set a laptop screen's brightness. After that, it shows as not responding and the other displays stay adjustable",
   "Vérifier les mises à jour": "Check for updates",
   "Une fois par jour, une seule requête à GitHub. Désactivé, MonitorMG ne se connecte jamais à Internet":
     "Once a day, a single request to GitHub. When off, MonitorMG never connects to the Internet",

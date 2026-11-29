@@ -556,8 +556,11 @@ kbd {
   min-height: 0;
 }
 
+/* Le plan garde au moins 288 px : à la taille d'ouverture (740 px de haut), il en a déjà
+   plus. Plus bas, c'est l'inspecteur qui défile, au lieu de réduire les tuiles à des
+   vignettes (audit n° 3, A3-29). */
 .view-layout {
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(288px, 1fr) auto;
 }
 
 .view-page {
@@ -990,6 +993,7 @@ kbd {
 .inspector {
   padding: var(--s4) var(--s6) var(--s6);
   min-height: 228px;
+  overflow-y: auto;
 }
 
 .insp-head {

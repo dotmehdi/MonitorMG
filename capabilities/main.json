@@ -18,6 +18,7 @@
     "allow-download-update",
     "allow-install-update",
     "allow-set-auto-update",
+    "allow-set-advanced",
     "allow-profile-include",
     "allow-profile-delete",
     "allow-profile-hotkey",

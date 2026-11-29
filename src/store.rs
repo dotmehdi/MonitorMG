@@ -386,6 +386,27 @@ impl Panel {
     }
 }
 
+/// Réglages avancés (fin de la page Paramètres).
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
+#[serde(default)]
+pub struct Advanced {
+    /// Attente maximale d'une réponse de WMI (luminosité de l'écran intégré), en secondes.
+    pub wmi_wait: u32,
+}
+
+impl Default for Advanced {
+    fn default() -> Self {
+        Self { wmi_wait: 5 }
+    }
+}
+
+impl Advanced {
+    /// Attente ramenée entre 1 et 60 s.
+    pub fn checked(self) -> Self {
+        Self { wmi_wait: self.wmi_wait.clamp(1, 60) }
+    }
+}
+
 /// Luminosité selon l'heure : chaque jour, tous les écrans réglables suivent ces étapes.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(default)]
@@ -469,6 +490,8 @@ pub struct Store {
     pub updates: bool,
     #[serde(default)]
     pub auto_update: AutoUpdate,
+    #[serde(default)]
+    pub advanced: Advanced,
     /// Écrans branchés : clé de connecteur → clé de leurs préférences dans `screens`.
     /// Tenu à jour par `rekey::run`, jamais enregistré.
     #[serde(skip)]
@@ -531,6 +554,7 @@ impl Store {
         self.confirm.secs = self.confirm.secs.clamp(5, 120);
         self.identify = self.identify.checked();
         self.panel = self.panel.checked();
+        self.advanced = self.advanced.checked();
         for sc in self.screens.values_mut() {
             *sc = std::mem::take(sc).repaired();
         }
@@ -581,6 +605,13 @@ impl Store {
     /// Préférences des écrans branchés, par clé de connecteur.
     pub fn by_key(&self) -> BTreeMap<String, Screen> {
         self.here.iter().filter_map(|(k, id)| Some((k.clone(), self.screens.get(id)?.clone()))).collect()
+    }
+
+    /// Applique au moteur d'affichage les préférences DDC/CI des écrans branchés (code et
+    /// plage de luminosité, blocage) et l'attente maximale de WMI.
+    pub fn tune_engine(&self) {
+        display::tune(self.by_key().iter().map(|(k, sc)| (k.clone(), sc.tune())).collect());
+        display::set_wmi_wait(self.advanced.wmi_wait.into());
     }
 
     /// Profil d'identifiant `id`, ou l'erreur à montrer.

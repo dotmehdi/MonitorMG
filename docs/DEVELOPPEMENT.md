@@ -42,7 +42,7 @@ Certains écrans renvoient la réponse précédente pour un code qu'ils ne saven
 
 En mode Dupliquer, plusieurs écrans partagent un même moniteur Windows (`\\.\DISPLAY1`) et `dxva2` rend leurs poignées physiques dans l'ordre de `EnumDisplayDevices` sur ce moniteur, pas dans celui des chemins CCD. `targets()` trie donc les écrans selon leur rang parmi les enfants de leur moniteur (`children`), et `with_ddc` les associe dans cet ordre à leurs poignées : chacun reçoit sa propre luminosité. L'identification les désigne à tour de rôle (`views::relay`) : l'écran désigné et les autres prennent les luminosités réglées dans les paramètres (`store::Identify`), puis chacun retrouve son niveau. Chaque changement passe par un fondu de quelques paliers (`fade`), écrits ensemble, le désigné en premier ; seul le dernier palier est réessayé en cas de raté. Un écran à luminosité logicielle n'est pas assombri, son voile couvrirait l'image commune.
 
-L'écran intégré d'un portable passe par WMI, avec une connexion gardée dans un thread COM dédié.
+L'écran intégré d'un portable passe par WMI, avec une connexion gardée dans un thread COM dédié. Chaque réponse est attendue au plus le délai réglé dans Paramètres, Avancé (5 s par défaut, `set_wmi_wait`) : l'appelant tient le verrou du bus. Après un dépassement, les appels suivants échouent aussitôt (`WMI_STUCK`) jusqu'à ce que le thread rende la main.
 
 Le panneau (`flyout`) est créé à chaque ouverture et détruit dès qu'il perd le focus ; sa page demande sa hauteur à `flyout_fit`, qui l'ancre en bas à droite de son écran.
 
@@ -95,7 +95,7 @@ Pour piloter la fenêtre d'une copie lancée hors de `target/`, `WEBVIEW2_ADDITI
 ## Commandes
 
 ```
-cargo test                     # 54 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
+cargo test                     # 56 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
 cargo test -- --ignored        # test réel de la luminosité, écran par écran (modifie puis rétablit)
 cargo clippy --all-targets     # aucun avertissement attendu, lints de verrous compris
 cargo audit                    # vulnérabilités connues des dépendances
