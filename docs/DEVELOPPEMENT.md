@@ -103,6 +103,8 @@ Essai complet sans toucher à la version installée : une « MonitorMG Essai » 
 
 Pour piloter la fenêtre d'une copie lancée hors de `target/`, `WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=--remote-debugging-port=9333` ouvre WebView2 au protocole CDP.
 
+Un programme lancé depuis l'application Claude (empaquetée en MSIX) hérite de son conteneur : ses écritures dans `%APPDATA%` et dans `HKCU` vont dans une copie privée, que Windows ne voit pas (constaté : l'éclairage nocturne allumé ainsi ne change rien à l'écran). Depuis Claude, on peut donc essayer ce qui passe par un service ou par l'écran (alimentation, que `powercfg` confirme ; fenêtres, dont l'économiseur plein écran), pas l'éclairage nocturne ni le choix de l'économiseur : ceux-là s'essaient en lançant la version d'essai depuis l'Explorateur.
+
 ### Données
 
 `%APPDATA%\MonitorMG` : `config.json`, `logs\activite.jsonl`. En édition portable (fichier `portable` à côté de l'exécutable), tout va dans `data\` à côté, y compris les données WebView2.
