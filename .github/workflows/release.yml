@@ -67,6 +67,8 @@ jobs:
         with:
           name: a-signer
           path: to-sign/
+          # Lu par SignPath pendant ce run seulement.
+          retention-days: 1
 
       - name: Faire signer par SignPath
         if: vars.SIGNPATH_ORGANIZATION_ID != ''
@@ -99,6 +101,8 @@ jobs:
         with:
           name: dist
           path: dist/
+          # Copie des fichiers de la release, qui eux ne comptent pas dans le quota de stockage d'Actions (0,5 Go).
+          retention-days: 7
 
       # Posé avec le jeton du workflow : ce tag ne relance pas le workflow.
       - name: Poser le tag de la version
