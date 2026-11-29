@@ -1,5 +1,19 @@
 # Journal des modifications
 
+## Non publié
+
+### Nouveautés
+
+- Éclairage nocturne de Windows (le réglage de Windows lui-même) : page dédiée, interrupteur et intensité dans le panneau, sous-menu de l'icône de notification, raccourci clavier.
+- Alimentation : délais d'extinction de l'écran, de veille et de veille prolongée, actions du capot et des boutons, sur batterie et sur secteur.
+- Économiseur d'écran : réglages de Windows, bibliothèque (six économiseurs de MonitorMG crédités, ceux de Windows, fichiers .scr ajoutés avec leurs auteurs).
+
+### Audit n° 3, suite
+
+- A3-19 : la vérification quotidienne des mises à jour compte le temps passé en veille.
+- A3-28 : attente de WMI bornée, réglable dans Paramètres, Avancé (5 s par défaut).
+- A3-29 : à la hauteur minimale de la fenêtre, le plan de disposition garde sa place et l'inspecteur défile.
+
 ## 2.3.2
 
 Audit n° 3 (`docs/AUDIT-3.md`) : code, sécurité, documentation et interface.
