@@ -4,6 +4,8 @@ use super::*;
 
 /// Paliers de luminosité du menu de notification.
 pub(crate) const BRIGHTNESS_STEPS: [u32; 12] = [0, 5, 15, 25, 35, 45, 55, 65, 75, 85, 95, 100];
+/// Paliers d'intensité de l'éclairage nocturne dans le menu.
+const NIGHT_STEPS: [u32; 10] = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 
 /// Icônes proposées pour la zone de notification : nom, glyphe clair (barre des tâches
 /// sombre), glyphe foncé (barre claire). La première est celle par défaut.
@@ -38,6 +40,8 @@ pub(crate) struct MenuData {
     undo: Option<String>,
     off_key: Option<String>,
     topo: Option<&'static str>,
+    /// Éclairage nocturne : allumé, intensité, raccourci ; `None` s'il est indisponible.
+    night: Option<(bool, u32, Option<String>)>,
 }
 
 impl MenuData {
@@ -45,12 +49,13 @@ impl MenuData {
 /// copiés sous des verrous aussitôt relâchés.
     pub(crate) fn read(app: &AppHandle) -> Self {
         let sig = display::signature().unwrap_or_default();
-        let (profiles, off_key) = {
+        let (profiles, off_key, night_key) = {
             let s = store(app);
-            (s.profiles.iter().map(|p| (p.id.clone(), p.name.clone(), p.hotkey.clone(), p.sig == sig)).collect(), s.off_hotkey.clone())
+            (s.profiles.iter().map(|p| (p.id.clone(), p.name.clone(), p.hotkey.clone(), p.sig == sig)).collect(), s.off_hotkey.clone(), s.night_hotkey.clone())
         };
         let undo = lock(&state_of(app).undo).as_ref().map(|u| u.1.clone());
-        Self { mons: display::monitors().unwrap_or_default(), profiles, undo, off_key, topo: display::topology() }
+        let night = nightlight::read().map(|n| (n.on, n.strength, night_key));
+        Self { mons: display::monitors().unwrap_or_default(), profiles, undo, off_key, topo: display::topology(), night }
     }
 }
 
@@ -85,7 +90,8 @@ fn refresh_tray(app: &AppHandle) {
 
 /// Menu de la zone de notification : profils (cochés s'ils sont actifs, avec leur raccourci),
 /// Annuler, un sous-menu par écran (luminosité par paliers, résolution, fréquence, principal,
-/// désactiver), projection, identification, extinction. Tout vient de `MenuData`.
+/// désactiver), éclairage nocturne (allumé, intensité par paliers), projection, identification,
+/// extinction. Tout vient de `MenuData`.
 pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry>> {
     let mut menu = MenuBuilder::new(app);
     if d.profiles.is_empty() {
@@ -153,6 +159,24 @@ pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry
         Some(h) => off().accelerator(h).build(app).or_else(|_| off().build(app))?,
         None => off().build(app)?,
     };
+    if let Some((on, level, key)) = &d.night {
+        let toggle = || CheckMenuItemBuilder::with_id("night", t("Activé", "On")).checked(*on);
+        let toggle = match key {
+            Some(h) => toggle().accelerator(h).build(app).or_else(|_| toggle().build(app))?,
+            None => toggle().build(app)?,
+        };
+        let state = if *on { t("activé", "on") } else { t("désactivé", "off") };
+        let mut sub = SubmenuBuilder::new(app, tr!("Éclairage nocturne\t{state}", "Night light\t{state}"))
+            .item(&toggle)
+            .separator()
+            .item(&MenuItemBuilder::with_id("night_head", t("Intensité", "Strength")).enabled(false).build(app)?);
+        for s in NIGHT_STEPS {
+            sub = sub.item(&CheckMenuItemBuilder::with_id(format!("night_level|{s}"), tr!("{s}{NNBSP}%", "{s}%")).checked(s == *level).build(app)?);
+        }
+        let more = MenuItemBuilder::with_id("night_page", t("Autres réglages…", "More settings…")).build(app)?;
+        menu = menu.separator().item(&sub.separator().item(&more).build()?);
+    }
+
     let topo = d.topo;
     let mut proj = SubmenuBuilder::new(app, "Projection");
     for (kind, text) in [
@@ -209,6 +233,18 @@ pub(crate) fn menu_action(app: &AppHandle, id: &str) {
         }
         ["slider", _] => {
             show_flyout(app);
+            return;
+        }
+        ["night"] => toggle_night(app, Src::Menu, None).map(|()| String::new()),
+        ["night_level", pct] => {
+            let pct: u32 = pct.parse().unwrap_or(50);
+            nightlight::set_strength(pct).map(|()| {
+                note(app, Level::Ok, Src::Menu, &tr!("Éclairage nocturne : intensité {pct}{NNBSP}%", "Night light: strength {pct}%"));
+                String::new()
+            })
+        }
+        ["night_page"] => {
+            show_main_at(app, Some("night".into()));
             return;
         }
         ["identify"] => identify(app).map(|()| String::new()),

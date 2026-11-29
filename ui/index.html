@@ -11,6 +11,7 @@
     <nav class="nav-main" aria-label="Sections">
       <button class="nav-item" data-view="layout" aria-current="page"><span class="i" aria-hidden="true">&#xE7F4;</span>Disposition</button>
       <button class="nav-item" data-view="ddc"><span class="i" aria-hidden="true">&#xE9E9;</span>DDC/CI</button>
+      <button class="nav-item" data-view="night"><span class="i" aria-hidden="true">&#xF08C;</span>Éclairage nocturne</button>
       <button class="nav-item" data-view="activity"><span class="i" aria-hidden="true">&#xE81C;</span>Activité<span class="nav-dot" id="activity-dot" hidden></span></button>
       <button class="nav-item" data-view="settings"><span class="i" aria-hidden="true">&#xE713;</span>Paramètres</button>
     </nav>
@@ -94,6 +95,23 @@
             </select>
           </label>
         </div>
+      </div>
+    </section>
+
+    <section class="view view-page" id="view-night" aria-labelledby="night-title" hidden>
+      <header class="toolbar">
+        <div class="title-block">
+          <h1 id="night-title">Éclairage nocturne</h1>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn" id="night-windows" title="Ouvrir la page Écran des paramètres de Windows">
+            <span class="i" aria-hidden="true">&#xE8A7;</span>Paramètres de Windows
+          </button>
+        </div>
+      </header>
+      <div class="page-body">
+        <p class="lede">L'éclairage nocturne de Windows lui-même, sans filtre ajouté : ce que vous réglez ici est ce que montre la page Écran des paramètres de Windows, et inversement.</p>
+        <div id="night" class="settings-body"></div>
       </div>
     </section>
 
@@ -189,6 +207,10 @@
           <div class="row">
             <span class="row-label"><span>Baisser la luminosité</span><small>Tous les écrans réglables</small></span>
             <button class="btn" id="down-hotkey"></button>
+          </div>
+          <div class="row">
+            <span class="row-label"><span>Basculer l'éclairage nocturne</span><small>L'allume ou l'éteint, comme le bouton des paramètres de Windows</small></span>
+            <button class="btn" id="night-hotkey"></button>
           </div>
           <label class="row">
             <span class="row-label"><span>Pas de luminosité</span><small>À chaque appui</small></span>

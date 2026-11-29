@@ -79,6 +79,9 @@
   state.update_step = state.update ? q.get("step") : null;
   state.auto_update = { download: false, install: false, silent: true, keep_data: true };
   state.advanced = { wmi_wait: 5 };
+  // ?night=none : jamais enregistré sur ce PC.
+  state.night = q.get("night") === "none" ? null : { on: true, strength: 62, schedule: true, sun: false, start: 21 * 60 + 30, end: 7 * 60, located: false };
+  state.night_hotkey = null;
   state.profiles[1].extras = extras(pct(150), "", pct(60));
   state.profiles[2].extras = extras(pct(100), "", "");
   state.profiles[3].extras = extras(pct(200), L("activé", "on"), pct(60));
@@ -87,7 +90,7 @@
   state.off_hotkey = null;
   state.up_hotkey = null;
   state.down_hotkey = null;
-  state.panel = { linked: false, power: 5, off: "soft", step: 10 };
+  state.panel = { linked: false, power: 5, off: "soft", step: 10, night: true };
   state.schedule = { on: true, smooth: true, steps: [[7 * 60 + 30, 70], [13 * 60, 85], [19 * 60, 55], [22 * 60 + 30, 25]] };
   const triggers = (o = {}) => ({ at: null, power: null, exe: "", ...o });
   state.profiles.forEach((p, i) => (p.triggers = triggers([{}, { power: "dc" }, {}, { exe: "jeu.exe" }][i])));
@@ -136,11 +139,14 @@
         if (cmd === "install_update") state.update_step = "install";
         if (cmd === "set_auto_update") state.auto_update = { ...args.auto };
         if (cmd === "set_advanced") state.advanced = { ...args.advanced };
+        if (cmd === "night_on") state.night.on = args.on;
+        if (cmd === "night_strength") state.night.strength = args.pct;
+        if (cmd === "night_schedule") Object.assign(state.night, { schedule: args.on, sun: args.sun, start: args.start, end: args.end });
         if (cmd === "open_releases") console.log("ouverture de la page des versions");
         if (cmd === "input_hotkey") state.screens[args.key].input_hotkey = args.hotkey;
         if (cmd === "profile_include") state.profiles.find((p) => p.id === args.id).extras.find((x) => x.id === args.setting).on = args.on;
         if (cmd === "set_tray_icon") state.tray_icon = args.name;
-        if (cmd === "action_hotkey") state[{ "@off": "off_hotkey", "@up": "up_hotkey", "@down": "down_hotkey" }[args.action]] = args.hotkey;
+        if (cmd === "action_hotkey") state[{ "@off": "off_hotkey", "@up": "up_hotkey", "@down": "down_hotkey", "@night": "night_hotkey" }[args.action]] = args.hotkey;
         if (cmd === "ddc_values") return (state.screens[args.key]?.features ?? []).map((f) => ({ code: f.code, value: args.key === "c" ? null : ddc[f.code] ?? null }));
         if (cmd === "ddc_set") ddc[args.code] = args.value;
         if (cmd === "ddc_power") return (ddc[0xd6] = args.on ? 1 : 5);

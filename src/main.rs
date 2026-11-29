@@ -4,7 +4,7 @@
 //! réglages (`save_with`) et le démarrage. Le reste est rangé par module : moteur d'affichage
 //! (`display`), réglages (`store`), fenêtres (`views`), zone de notification (`tray`),
 //! raccourcis (`hotkeys`), surveillance (`watch`), automatismes (`auto`), ligne de commande
-//! (`cli`), mises à jour (`update`). Architecture et règles : docs/DEVELOPPEMENT.md.
+//! (`cli`), mises à jour (`update`), éclairage nocturne de Windows (`nightlight`). Architecture et règles : docs/DEVELOPPEMENT.md.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -21,6 +21,7 @@ mod cli;
 mod dim;
 mod display;
 mod journal;
+mod nightlight;
 mod hotkeys;
 mod placement;
 mod rekey;
@@ -163,6 +164,7 @@ struct View {
     off_hotkey: Option<String>,
     up_hotkey: Option<String>,
     down_hotkey: Option<String>,
+    night_hotkey: Option<String>,
     panel: store::Panel,
     /// Préférences de chaque écran branché, valeurs par défaut comprises : l'interface
     /// n'a pas à les connaître.
@@ -177,6 +179,8 @@ struct View {
     update_step: Option<&'static str>,
     auto_update: store::AutoUpdate,
     advanced: store::Advanced,
+    /// Éclairage nocturne de Windows ; `None` s'il n'a jamais été enregistré sur ce PC.
+    night: Option<nightlight::Night>,
 }
 
 /// Valeur d'un réglage DDC/CI : en % pour un réglage continu, brute pour un réglage à
@@ -223,9 +227,9 @@ async fn state(app: AppHandle) -> Res<View> {
                     .collect(),
             })
             .collect();
-        (views, s.confirm, s.identify, [s.off_hotkey.clone(), s.up_hotkey.clone(), s.down_hotkey.clone()], s.panel.clone(), s.by_key(), s.schedule.clone(), (s.updates, s.auto_update, s.advanced))
+        (views, s.confirm, s.identify, [s.off_hotkey.clone(), s.up_hotkey.clone(), s.down_hotkey.clone(), s.night_hotkey.clone()], s.panel.clone(), s.by_key(), s.schedule.clone(), (s.updates, s.auto_update, s.advanced))
     };
-    let [off_hotkey, up_hotkey, down_hotkey] = hotkeys;
+    let [off_hotkey, up_hotkey, down_hotkey, night_hotkey] = hotkeys;
     for m in &monitors {
         screens.entry(m.key.clone()).or_default();
     }
@@ -248,6 +252,7 @@ async fn state(app: AppHandle) -> Res<View> {
         off_hotkey,
         up_hotkey,
         down_hotkey,
+        night_hotkey,
         panel,
         screens,
         auto_vcp,
@@ -257,6 +262,7 @@ async fn state(app: AppHandle) -> Res<View> {
         update_step: update::step(),
         auto_update,
         advanced,
+        night: nightlight::read(),
     })
 }
 
@@ -578,13 +584,15 @@ async fn profile_hotkey(app: AppHandle, id: String, hotkey: Option<String>) -> R
     Ok(())
 }
 
-/// Raccourci d'une action : éteindre les écrans, monter ou baisser la luminosité.
+/// Raccourci d'une action : éteindre les écrans, monter ou baisser la luminosité, basculer
+/// l'éclairage nocturne.
 #[tauri::command]
 async fn action_hotkey(app: AppHandle, action: String, hotkey: Option<String>) -> Res<()> {
     let label = match action.as_str() {
         OFF => t("l'extinction des écrans", "turning displays off"),
         UP => t("la hausse de luminosité", "brightness up"),
         DOWN => t("la baisse de luminosité", "brightness down"),
+        NIGHT => t("l'éclairage nocturne", "night light"),
         _ => return Err(t("Action inconnue", "Unknown action").into()),
     };
     assign_hotkey(&app, &action, hotkey.clone())?;
@@ -681,6 +689,51 @@ async fn set_auto_update(app: AppHandle, auto: store::AutoUpdate) -> Res<()> {
     // Une version déjà trouvée suit les nouveaux réglages sans attendre la prochaine vérification.
     thread::spawn(move || update::follow(&app));
     Ok(())
+}
+
+/// Allume ou éteint l'éclairage nocturne de Windows.
+#[tauri::command]
+async fn night_on(app: AppHandle, on: bool, panel: Option<bool>) -> Res<()> {
+    toggle_night(&app, if panel == Some(true) { Src::Panel } else { Src::Window }, Some(on))
+}
+
+/// Intensité de l'éclairage nocturne, en %. Ni journal ni rafraîchissement : le curseur
+/// envoie ses valeurs pendant le glissement, et Windows signale le changement (`nightlight::watch`).
+#[tauri::command]
+async fn night_strength(pct: u32) -> Res<()> {
+    nightlight::set_strength(pct)
+}
+
+/// Planification de l'éclairage nocturne : du coucher au lever du soleil, ou de `start` à
+/// `end` (minutes depuis minuit).
+#[tauri::command]
+async fn night_schedule(app: AppHandle, on: bool, sun: bool, start: u32, end: u32) -> Res<()> {
+    if start >= 1440 || end >= 1440 {
+        return Err(t("Heure invalide", "Invalid time").into());
+    }
+    nightlight::set_schedule(on, sun, start, end)?;
+    let what = match (on, sun) {
+        (false, _) => t("Planification de l'éclairage nocturne désactivée", "Night light schedule turned off").to_string(),
+        (true, true) => t("Éclairage nocturne planifié du coucher au lever du soleil", "Night light scheduled from sunset to sunrise").into(),
+        (true, false) => tr!("Éclairage nocturne planifié de {} à {}", "Night light scheduled from {} to {}", hhmm(start), hhmm(end)),
+    };
+    note(&app, Level::Ok, Src::Window, &what);
+    Ok(())
+}
+
+/// Ouvre une des pages des paramètres de Windows que MonitorMG reprend.
+#[tauri::command]
+async fn windows_settings(page: String) -> Res<()> {
+    let uri = match page.as_str() {
+        "nightlight" => w!("ms-settings:nightlight"),
+        _ => return Err(t("Page inconnue", "Unknown page").into()),
+    };
+    let r = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, w!("open"), uri, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+    // ShellExecute renvoie une valeur supérieure à 32 quand il réussit.
+    match r.0 as usize > 32 {
+        true => Ok(()),
+        false => Err(t("Impossible d'ouvrir les paramètres de Windows", "Can't open Windows Settings").into()),
+    }
 }
 
 /// Réglages avancés : enregistrés, puis appliqués au moteur d'affichage.
@@ -871,6 +924,23 @@ fn follow_with(sc: &store::Screen, key: &str, pct: u32) {
     for f in sc.features.iter().filter(|f| f.linked && !sc.discrete(f.code) && f.code != display::VCP_POWER) {
         let _ = display::vcp_level(key, f.code, pct.min(f.stop) * 100 / f.stop.max(1), f.range);
     }
+}
+
+/// Allume, éteint (`Some`) ou bascule (`None`, d'après l'état lu) l'éclairage nocturne de
+/// Windows, et le consigne.
+fn toggle_night(app: &AppHandle, src: Src, on: Option<bool>) -> Res<()> {
+    let on = match on {
+        Some(on) => on,
+        None => !nightlight::read().ok_or(t("Éclairage nocturne indisponible", "Night light unavailable"))?.on,
+    };
+    nightlight::set_on(on)?;
+    note(app, Level::Ok, src, if on { t("Éclairage nocturne activé", "Night light turned on") } else { t("Éclairage nocturne désactivé", "Night light turned off") });
+    Ok(())
+}
+
+/// Minutes depuis minuit -> « 21:30 ».
+fn hhmm(min: u32) -> String {
+    format!("{:02}:{:02}", min / 60, min % 60)
 }
 
 /// Nom de profil nettoyé : sans caractère de contrôle, 40 caractères au plus, jamais vide.
@@ -1293,6 +1363,10 @@ fn main() {
             install_update,
             set_auto_update,
             set_advanced,
+            night_on,
+            night_strength,
+            night_schedule,
+            windows_settings,
             profile_include,
             profile_shortcut,
             set_autostart,
@@ -1330,6 +1404,8 @@ fn main() {
             auto::start(h.clone());
             auto::watch_programs(h.clone());
             update::watch(h.clone());
+            let night = h.clone();
+            nightlight::watch(move || changed(&night));
             if !hidden {
                 show_main(&h);
             }

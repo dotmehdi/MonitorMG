@@ -370,11 +370,13 @@ pub struct Panel {
     pub off: OffMode,
     /// Pas des raccourcis de luminosité, en %.
     pub step: u32,
+    /// Bouton et curseur de l'éclairage nocturne de Windows.
+    pub night: bool,
 }
 
 impl Default for Panel {
     fn default() -> Self {
-        Self { linked: false, power: PowerSignal::default(), off: OffMode::default(), step: 10 }
+        Self { linked: false, power: PowerSignal::default(), off: OffMode::default(), step: 10, night: true }
     }
 }
 
@@ -478,6 +480,9 @@ pub struct Store {
     pub up_hotkey: Option<String>,
     #[serde(default)]
     pub down_hotkey: Option<String>,
+    /// Raccourci global qui allume ou éteint l'éclairage nocturne.
+    #[serde(default)]
+    pub night_hotkey: Option<String>,
     #[serde(default)]
     pub panel: Panel,
     #[serde(default)]

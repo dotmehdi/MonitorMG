@@ -1,6 +1,7 @@
 "use strict";
 // Panneau ouvert d'un clic sur l'icône de notification : luminosité de chaque écran,
-// réglages DDC/CI choisis dans la fenêtre principale, profils, extinction des écrans.
+// réglages DDC/CI choisis dans la fenêtre principale, éclairage nocturne de Windows,
+// profils, extinction des écrans.
 const { invoke } = window.__TAURI__.core;
 const { listen } = window.__TAURI__.event;
 const win = window.__TAURI__.window.getCurrentWindow();
@@ -169,6 +170,31 @@ function monitorBlock(m, withBrightness) {
   return block;
 }
 
+/** Éclairage nocturne de Windows : interrupteur et intensité, si la page le propose. */
+function nightBlock() {
+  const n = S.night;
+  if (!n || !S.panel.night) return null;
+  const toggle = el("input", {
+    id: "night-on",
+    type: "checkbox",
+    role: "switch",
+    class: "switch",
+    checked: n.on,
+    "aria-label": t("Éclairage nocturne"),
+    onchange: async (e) => {
+      try {
+        await invoke("night_on", { on: e.target.checked, panel: true });
+      } catch (err) {
+        e.target.checked = !e.target.checked;
+        say(String(err));
+      }
+    },
+  });
+  const head = el("div", { class: "fly-mon-head" }, el("h2", { class: "fly-name", text: t("Éclairage nocturne") }), toggle);
+  const level = sliderRow({ id: "night-level", label: t("Intensité de l'éclairage nocturne"), icon: "\uF08C", value: n.strength, onChange: (pct) => invoke("night_strength", { pct }) });
+  return el("section", { class: "fly-mon" }, head, level.node);
+}
+
 function render() {
   const list = $("#list");
   const mons = S.monitors.filter(shown);
@@ -185,6 +211,7 @@ function render() {
     blocks.push(el("section", { class: "fly-mon" }, el("div", { class: "fly-mon-head" }, el("h2", { class: "fly-name", text: t("Tous les écrans") })), all.node));
   }
   blocks.push(...mons.map((m) => monitorBlock(m, !linked)).filter(Boolean));
+  const night = nightBlock();
   if (!blocks.length) {
     blocks.push(
       el(
@@ -195,6 +222,7 @@ function render() {
       ),
     );
   }
+  if (night) blocks.push(night);
   list.replaceChildren(...blocks);
 
   const profiles = S.profiles;

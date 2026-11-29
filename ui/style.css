@@ -1988,6 +1988,11 @@ option::checkmark {
   color: var(--text-2);
 }
 
+/* Pages réglées par des rangées : un peu d'air sous le texte d'introduction. */
+.lede + .settings-body {
+  margin-top: var(--s4);
+}
+
 .group-meta {
   margin-left: var(--s2);
   font-weight: 400;

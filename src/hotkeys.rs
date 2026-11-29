@@ -1,4 +1,5 @@
-//! Raccourcis clavier globaux : profils, extinction des écrans, luminosité, bascule d'entrée.
+//! Raccourcis clavier globaux : profils, extinction des écrans, luminosité, éclairage
+//! nocturne, bascule d'entrée.
 
 use super::*;
 
@@ -7,13 +8,15 @@ use super::*;
 pub(crate) const OFF: &str = "@off";
 pub(crate) const UP: &str = "@up";
 pub(crate) const DOWN: &str = "@down";
+/// Éclairage nocturne de Windows, allumé ou éteint.
+pub(crate) const NIGHT: &str = "@night";
 /// Préfixe du propriétaire d'une bascule d'entrée, suivi de la clé de l'écran.
 pub(crate) const INPUT: &str = "@input|";
 
 /// Raccourcis globaux : (propriétaire, combinaison). Le propriétaire est un id de profil,
-/// `OFF`, `UP`, `DOWN`, ou `INPUT` suivi d'une clé d'écran.
+/// `OFF`, `UP`, `DOWN`, `NIGHT`, ou `INPUT` suivi d'une clé d'écran.
 pub(crate) fn hotkeys(s: &store::Store) -> Vec<(String, String)> {
-    let actions = [(OFF, &s.off_hotkey), (UP, &s.up_hotkey), (DOWN, &s.down_hotkey)];
+    let actions = [(OFF, &s.off_hotkey), (UP, &s.up_hotkey), (DOWN, &s.down_hotkey), (NIGHT, &s.night_hotkey)];
     let actions = actions.into_iter().filter_map(|(o, h)| Some((o.to_string(), h.clone()?)));
     let inputs = s.by_key().into_iter().filter_map(|(k, sc)| Some((format!("{INPUT}{k}"), sc.input_hotkey?)));
     s.profiles.iter().filter_map(|p| Some((p.id.clone(), p.hotkey.clone()?))).chain(actions).chain(inputs).collect()
@@ -26,6 +29,7 @@ pub(crate) fn hotkey_slot<'a>(s: &'a mut store::Store, owner: &str) -> Res<&'a m
         OFF => &mut s.off_hotkey,
         UP => &mut s.up_hotkey,
         DOWN => &mut s.down_hotkey,
+        NIGHT => &mut s.night_hotkey,
         o if o.starts_with(INPUT) => {
             let key = &o[INPUT.len()..];
             s.plugged(key)?;
@@ -71,6 +75,15 @@ pub(crate) fn on_hotkey(app: &AppHandle, sc: &Shortcut) {
     match owner {
         Some((o, _)) if o == OFF => screens_off(app, Src::Hotkey),
         Some((o, _)) if o == UP || o == DOWN => nudge(app, o == UP),
+        Some((o, _)) if o == NIGHT => {
+            let app = app.clone();
+            thread::spawn(move || {
+                if let Err(e) = toggle_night(&app, Src::Hotkey, None) {
+                    note(&app, Level::Error, Src::Hotkey, &e);
+                    report(&app, &e);
+                }
+            });
+        }
         Some((o, _)) if o.starts_with(INPUT) => {
             let app = app.clone();
             thread::spawn(move || toggle_input(&app, Src::Hotkey, &o[INPUT.len()..]));

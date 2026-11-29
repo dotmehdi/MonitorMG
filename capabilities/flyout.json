@@ -1,6 +1,6 @@
 {
   "identifier": "flyout",
-  "description": "Panneau ouvert d'un clic sur l'icône de notification : luminosité, réglages DDC/CI affichés, profils, extinction des écrans.",
+  "description": "Panneau ouvert d'un clic sur l'icône de notification : luminosité, réglages DDC/CI affichés, éclairage nocturne, profils, extinction des écrans.",
   "windows": ["flyout"],
   "permissions": [
     "core:event:default",
@@ -14,6 +14,8 @@
     "allow-profile-apply",
     "allow-screens-off-now",
     "allow-open-main",
-    "allow-flyout-fit"
+    "allow-flyout-fit",
+    "allow-night-on",
+    "allow-night-strength"
   ]
 }

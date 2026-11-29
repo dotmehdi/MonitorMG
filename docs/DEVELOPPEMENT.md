@@ -13,6 +13,7 @@ Rust + [Tauri 2](https://tauri.app). L'interface est en HTML, CSS et JavaScript,
 | `src/hotkeys.rs` | Raccourcis clavier globaux, extinction des écrans, raccourcis de luminosité, bascule d'entrée (`toggle_input`). |
 | `src/watch.rs` | Branchements, changements d'affichage et de thème ; profils automatiques ; alimentation et sortie de veille, transmises à `auto`. |
 | `src/auto.rs` | Automatismes : luminosité selon l'heure (`Schedule`), profils à heure fixe, au changement d'alimentation et au lancement d'un programme (`Triggers`). |
+| `src/nightlight.rs` | Éclairage nocturne de Windows : relecture et écriture des deux valeurs du CloudStore (état, réglages) au format Bond compact, en ne changeant que les champs voulus et en faisant avancer l'horodatage ; surveillance des deux clés (`RegNotifyChangeKeyValue`). |
 | `src/dim.rs` | Luminosité logicielle : voiles sombres (fenêtres en couches, traversées par les clics) posés par le thread de surveillance sur les écrans sans luminosité matérielle. |
 | `src/placement.rs` | Place des fenêtres d'un profil : relevé (`EnumWindows`, `GetWindowPlacement`), association aux fenêtres ouvertes (`pair`), remise en place. |
 | `src/rekey.rs` | Écrans renumérotés par Windows (pilote réinstallé ou mis à jour, écran rebranché ailleurs) : profils rattachés à l'écran branché du même modèle, sur le même adaptateur (`matches`, `run`). Identité de chaque écran branché pour ses préférences DDC/CI (`ids`), reprise des préférences rangées par connecteur avant la 2.3.1 (`adopt`). |
@@ -62,6 +63,10 @@ Les déclencheurs d'un profil passent par `apply_profile`, donc par `act()` : jo
 
 La bascule d'entrée (`@input|<clé d'écran>` parmi les propriétaires de raccourcis) lit le code 0x60, puis écrit l'autre entrée de la paire. Son raccourci ne s'enregistre que par `assign_hotkey` : `set_screen` garde celui du fichier, quoi qu'envoie l'interface.
 
+### Éclairage nocturne
+
+Windows n'a pas d'API pour l'éclairage nocturne : il le range dans deux valeurs binaires du registre (`CloudStoreStoreDefaultAccountCurrent`, état et réglages) et applique toute écriture dont l'horodatage avance. Chaque valeur est une enveloppe (horodatage en secondes Unix) autour d'une structure Bond compacte : champs numérotés dans l'ordre croissant, entiers en VLQ (en zigzag s'ils sont signés), valeurs par défaut omises. État : champ 0 présent si allumé, 10 si le changement est manuel, 20 l'heure du changement (FILETIME). Réglages : 0 planification, 10 présent pour des heures définies (absent : du coucher au lever du soleil), 20 et 30 heures de début et de fin, 40 température (1200 à 6500 K ; l'intensité de Windows en est la lecture linéaire, 4000 K par défaut). `nightlight.rs` relit toute la valeur, refuse une forme inattendue, ne remplace que les champs voulus et réécrit le reste octet pour octet (testé sur les valeurs relevées). Le format est aussi décrit par le crate sem-reg, dont le code n'est pas repris. Les deux clés sont surveillées : un changement venu de Windows (planification, page Écran) rafraîchit la fenêtre, le panneau et le menu.
+
 ### Luminosité logicielle
 
 `display::monitors()` donne à chaque écran actif sa luminosité matérielle (`LEVELS`) ou, à défaut, logicielle (`SOFT`, 100 % par défaut) avec `soft: true`. Le repli n'existe que dans l'application en marche (`enable_soft`) et après une première lecture matérielle : avant, tout écran paraîtrait muet. `set_brightness` note alors le niveau et demande au thread de surveillance (`WM_VEILS`) de mettre les voiles à jour ; `dim::sync` crée, déplace ou retire une fenêtre par écran d'après `display::veils()`. Un écran qui répond enfin en DDC/CI quitte `SOFT` à la relecture. Les profils n'enregistrent que la luminosité matérielle.
@@ -95,7 +100,7 @@ Pour piloter la fenêtre d'une copie lancée hors de `target/`, `WEBVIEW2_ADDITI
 ## Commandes
 
 ```
-cargo test                     # 56 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
+cargo test                     # 61 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
 cargo test -- --ignored        # test réel de la luminosité, écran par écran (modifie puis rétablit)
 cargo clippy --all-targets     # aucun avertissement attendu, lints de verrous compris
 cargo audit                    # vulnérabilités connues des dépendances
