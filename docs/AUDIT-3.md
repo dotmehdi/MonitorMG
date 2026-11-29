@@ -116,8 +116,22 @@ Quatre lots, chacun sur sa branche partie de `main`, fusionnés en avance rapide
 
 Après correction : `cargo test` 54 réussis (1 ignoré, écriture réelle), Clippy sans avertissement, `npm run test:ui` 5 réussis, `npm audit` et `cargo audit` sans vulnérabilité pour Windows, axe-core sans violation dans les vues, dialogues, panneau et confirmation.
 
+### Essai dans l'application réelle
+
+Fait avec l'accord du propriétaire, le 29 novembre 2026, sur `main` (`b41abe9`), en lecture seule : ni écriture DDC/CI, ni changement d'affichage. Version d'essai à part (`app.monitormg.essai`, données « MonitorMG Essai », sans profil ni automatisme), construite par `tauri build --no-bundle --config` dans un dossier temporaire, lancée à côté de la version installée et pilotée par CDP. Écrans : AORUS FO32U2 actif, BenQ EW3270U désactivé, derrière le dock USB4, mise à l'échelle 200 %.
+
+| Vérification | Résultat |
+| --- | --- |
+| Démarrage, coexistence avec la version installée | Deux instances distinctes, aucun conflit ; journal de l'essai sans erreur |
+| Console de la fenêtre au rechargement | Aucune erreur ni avertissement |
+| `state` appelé depuis l'interface (20 appels, IPC compris) | Médiane 1,9 ms, maximum 2,7 ms |
+| Disposition, DDC/CI (capacités relues sur l'AORUS), Paramètres | Affichage conforme à l'aperçu ; « Aucune » dans les listes d'entrées |
+| Identification, un écran actif (sans fondu, donc sans écriture) | Carte avec ses marges, `lang="fr"` |
+| Carte des écrans dupliqués, rejouée dans la vraie fenêtre d'identification avec les noms de la capture (« HP 527pq (1) ») | Le trait s'arrête à la ligne de base, le nom est net |
+
+Non couvert : le mode Dupliquer réel et le fondu de l'identification (ils demandent de changer la topologie et d'écrire la luminosité), le panneau (il s'ouvre depuis l'icône de notification).
+
 Restent ouverts :
 - A3-19 et A3-28, à vérifier : vérification quotidienne après une veille, blocage éventuel de WMI.
 - A3-24, reporté : vérifier la signature Authenticode de l'installateur quand les releases seront signées.
 - A3-29, à décider : place du plan de disposition à la hauteur minimale de la fenêtre.
-- Essai dans l'application réelle, avec l'accord du propriétaire.
