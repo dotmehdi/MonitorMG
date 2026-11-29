@@ -1,18 +1,31 @@
 # Journal des modifications
 
-## Non publié
+## 2.4.0
+
+MonitorMG reprend trois autres pages des paramètres de Windows. Ce sont les réglages de Windows eux-mêmes, sans couche ajoutée : ce qui se règle dans MonitorMG se retrouve dans Windows, et inversement.
 
 ### Nouveautés
 
-- Éclairage nocturne de Windows (le réglage de Windows lui-même) : page dédiée, interrupteur et intensité dans le panneau, sous-menu de l'icône de notification, raccourci clavier.
-- Alimentation : délais d'extinction de l'écran, de veille et de veille prolongée, actions du capot et des boutons, sur batterie et sur secteur.
-- Économiseur d'écran : réglages de Windows, bibliothèque (six économiseurs de MonitorMG crédités, ceux de Windows, fichiers .scr ajoutés avec leurs auteurs).
+- **Éclairage nocturne** : allumé ou non, intensité, planification du coucher au lever du soleil ou à heures définies. Il a son interrupteur et son curseur d'intensité dans le panneau (masquables), un sous-menu au clic droit sur l'icône de notification (état et intensité par paliers) et un raccourci clavier global (Paramètres, Raccourcis clavier). Un changement fait dans Windows, ou par sa planification, apparaît aussitôt dans MonitorMG.
+- **Alimentation** : délais avant d'éteindre l'écran, de mettre en veille et en veille prolongée, et actions de la fermeture du capot, du bouton d'alimentation et du bouton de mise en veille, sur batterie et sur secteur, pour le mode d'alimentation actif. Seules les actions possibles sur la machine sont proposées. Sans batterie, une seule colonne.
+- **Économiseur d'écran** : les réglages de Windows (actif, délai, écran de connexion à la reprise) et une bibliothèque.
+  - Six économiseurs de MonitorMG, avec leurs réglages et un aperçu animé. Ce sont des recréations, écrites pour MonitorMG et créditées : logo rebondissant (d'après bouncingdvdlogo.com, de tbayri ; logo DVD redessiné, MonitorMG, texte ou image), champ d'étoiles et polygones (d'après Windows 3.1), pluie de caractères (d'après « Matrix », Simon Whiteley), jeu de la vie (John H. Conway), horloge.
+  - Les économiseurs fournis avec Windows, avec leur aperçu et leurs réglages.
+  - Les fichiers `.scr` que vous ajoutez, copiés dans la bibliothèque avec leur auteur et leur site.
 
-### Audit n° 3, suite
+### Corrections
 
-- A3-19 : la vérification quotidienne des mises à jour compte le temps passé en veille.
-- A3-28 : attente de WMI bornée, réglable dans Paramètres, Avancé (5 s par défaut).
-- A3-29 : à la hauteur minimale de la fenêtre, le plan de disposition garde sa place et l'inspecteur défile.
+- La vérification quotidienne des mises à jour compte le temps passé en veille : un PC mis en veille chaque soir vérifie bien une fois par jour.
+- La luminosité de l'écran intégré d'un portable n'attend plus Windows sans limite : au-delà de 5 s (réglable dans Paramètres, nouvelle section Avancé), elle est indiquée sans réponse et les autres écrans restent réglables.
+- Fenêtre à sa hauteur minimale : le plan de disposition garde sa place, le panneau de l'écran choisi défile.
+
+### Technique
+
+- Éclairage nocturne : Windows n'ayant pas d'API pour lui, MonitorMG relit et réécrit ses deux valeurs du registre (format Bond compact), en ne changeant que les champs voulus. Aucune nouvelle dépendance.
+- Alimentation : API de gestion de l'alimentation de Windows (powrprof), mode actif réactivé après chaque écriture.
+- Économiseur : `MonitorMG.scr`, lien vers l'exécutable posé à côté de lui, que Windows lance avec `/s`. La désinstallation le retire et le désélectionne.
+- Tests : 66 (dont lecture et réécriture à l'identique des valeurs d'éclairage nocturne relevées sur une vraie machine).
+- Essai réel : alimentation (écriture confirmée par `powercfg`), économiseurs plein écran, éclairage nocturne et choix de l'économiseur.
 
 ## 2.3.2
 
