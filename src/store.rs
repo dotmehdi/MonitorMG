@@ -263,7 +263,7 @@ impl Screen {
     /// Préférences reçues de l'interface, vérifiées. Les capacités restent celles lues
     /// sur l'écran.
     pub fn checked(self, caps: BTreeMap<u8, Vec<u8>>) -> Res<Self> {
-        let bad = || t("Plage invalide : le minimum doit rester sous le maximum", "Invalid range: the minimum must stay below the maximum").to_string();
+        let bad = || t("Plage invalide : le minimum doit rester sous le maximum", "Invalid range: the minimum must stay below the maximum").to_string();
         if !self.range.valid() || self.features.iter().any(|f| !f.range.valid()) {
             return Err(bad());
         }
@@ -332,7 +332,7 @@ impl TryFrom<u32> for PowerSignal {
             4 => Ok(Self::Standby),
             5 => Ok(Self::Off),
             6 => Ok(Self::Both),
-            _ => Err(format!("signal d'extinction inconnu : {v}")),
+            _ => Err(format!("signal d'extinction inconnu : {v}")),
         }
     }
 }
@@ -519,7 +519,7 @@ impl Store {
             // Fichier abîmé : on le met de côté, daté, plutôt que de l'écraser au prochain enregistrement.
             let secs = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
             let _ = fs::rename(&f, f.with_file_name(format!("config-{secs}.bak.json")));
-            crate::journal::write(crate::journal::Level::Error, t("Système", "System"), &tr!("Configuration illisible, mise de côté : {e}", "Unreadable configuration, set aside: {e}"));
+            crate::journal::write(crate::journal::Level::Error, t("Système", "System"), &tr!("Configuration illisible, mise de côté : {e}", "Unreadable configuration, set aside: {e}"));
             Self::default()
         });
         s.sanitized()
@@ -550,7 +550,7 @@ impl Store {
         fs::create_dir_all(f.parent().unwrap_or(&f))
             .and_then(|_| fs::write(&tmp, json))
             .and_then(|_| fs::rename(&tmp, &f))
-            .map_err(|e| tr!("Enregistrement impossible : {e}", "Can't save: {e}"))
+            .map_err(|e| tr!("Enregistrement impossible : {e}", "Can't save: {e}"))
     }
 
     /// Clé des préférences de l'écran branché sur ce connecteur.

@@ -32,7 +32,7 @@ pub(crate) fn show_confirm(app: &AppHandle, secs: u64) {
     }
     let _ = window(app, "confirm", "confirm.html")
         .initialization_script(format!("window.SECS = {secs};"))
-        .title(t("Conserver l'affichage ?", "Keep these display settings?"))
+        .title(t("Conserver l'affichage ?", "Keep these display settings?"))
         .inner_size(420.0, 188.0)
         .resizable(false)
         .decorations(false)
@@ -98,9 +98,9 @@ pub(crate) fn show_main_at(app: &AppHandle, view: Option<String>) {
                 });
             }
             Err(e) => {
-                journal::write(Level::Error, Src::System.label(), &tr!("Fenêtre impossible à ouvrir : {e}", "Can't open the window: {e}"));
+                journal::write(Level::Error, Src::System.label(), &tr!("Fenêtre impossible à ouvrir : {e}", "Can't open the window: {e}"));
                 store::alert(&tr!(
-                    "La fenêtre de MonitorMG ne peut pas s'ouvrir. Le composant Microsoft Edge WebView2 est peut-être absent ou endommagé.\n\nInstallez-le depuis {WEBVIEW2_URL} puis relancez MonitorMG.\n\nDétail : {e}",
+                    "La fenêtre de MonitorMG ne peut pas s'ouvrir. Le composant Microsoft Edge WebView2 est peut-être absent ou endommagé.\n\nInstallez-le depuis {WEBVIEW2_URL} puis relancez MonitorMG.\n\nDétail : {e}",
                     "MonitorMG's window can't open. The Microsoft Edge WebView2 component may be missing or damaged.\n\nInstall it from {WEBVIEW2_URL}, then restart MonitorMG.\n\nDetails: {e}"
                 ));
             }

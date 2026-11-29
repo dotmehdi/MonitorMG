@@ -25,7 +25,7 @@ function sliderRow({ id, label, icon, value, onChange }) {
     out.textContent = `${v}${NNBSP}%`;
     input.setAttribute("aria-valuetext", out.textContent);
   };
-  const send = latest(onChange, (e) => say(t("{0} : {1}", label, e)));
+  const send = latest(onChange, (e) => say(t("{0} : {1}", label, e)));
   input.addEventListener("input", () => {
     show(input.valueAsNumber);
     send(input.valueAsNumber);
@@ -82,7 +82,7 @@ function choiceRow(m, sc, code) {
         await invoke("ddc_set", { key: m.key, code, value: v });
         current = v;
       } catch (e) {
-        say(t("{0} : {1}", vcpName(code), e));
+        say(t("{0} : {1}", vcpName(code), e));
         set(current);
       }
     });

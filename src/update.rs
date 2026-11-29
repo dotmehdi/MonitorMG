@@ -331,7 +331,7 @@ pub(crate) fn install(app: &AppHandle) -> Res<()> {
     };
     if busy(app) {
         return Err(t(
-            "Installation reportée : un changement d'affichage attend confirmation ou une identification est en cours",
+            "Installation reportée : un changement d'affichage attend confirmation ou une identification est en cours",
             "Installation postponed: a display change is awaiting confirmation or an identification is running",
         )
         .into());
@@ -340,7 +340,7 @@ pub(crate) fn install(app: &AppHandle) -> Res<()> {
     if fs::read(&file).ok().map(|b| sha256(&b)).and_then(Result::ok).as_ref() != Some(&sha) {
         *lock(&STEP) = Step::Idle;
         changed(app);
-        return Err(t("Le fichier téléchargé a changé : téléchargez-le à nouveau", "The downloaded file has changed: download it again").into());
+        return Err(t("Le fichier téléchargé a changé : téléchargez-le à nouveau", "The downloaded file has changed: download it again").into());
     }
     let auto = store(app).auto_update;
     let shown = app.get_webview_window("main").is_some_and(|w| w.is_visible().unwrap_or(false));

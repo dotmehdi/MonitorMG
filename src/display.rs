@@ -1943,7 +1943,7 @@ mod tests {
             pause();
             read_brightness();
             let after = level(&key);
-            println!("{} : avant {before} %, pendant {during:?}, après {after:?}", name(&key));
+            println!("{} : avant {before} %, pendant {during:?}, après {after:?}", name(&key));
             assert_eq!((during, after), (Some(30), Some(before)));
         }
     }
@@ -1959,7 +1959,7 @@ mod tests {
         let time = |label: &str, f: &dyn Fn()| {
             let t = std::time::Instant::now();
             f();
-            println!("durée {label} : {:?}", t.elapsed());
+            println!("durée {label} : {:?}", t.elapsed());
         };
         time("monitors (1er appel)", &|| drop(monitors()));
         time("monitors (modes en cache)", &|| drop(monitors()));
@@ -2015,7 +2015,7 @@ mod tests {
             // ce qui associe un écran dupliqué à sa propre poignée DDC/CI.
             let gdi = gdi_name(p.sourceInfo.adapterId, p.sourceInfo.id).unwrap();
             let kids = children(&gdi);
-            println!("{} : {kids:?}", wstr(&gdi));
+            println!("{} : {kids:?}", wstr(&gdi));
             assert!(kids.iter().any(|k| k.eq_ignore_ascii_case(&wstr(&n.monitorDevicePath))), "{} absent de {kids:?}", wstr(&n.monitorDevicePath));
         }
         // Chaque écran dont la luminosité se lit doit être joignable un par un, pas
@@ -2028,11 +2028,11 @@ mod tests {
         for m in mons.iter().filter(|m| m.active && !m.internal) {
             let t = std::time::Instant::now();
             let caps = vcp_caps(&m.key);
-            println!("capacités {} en {:?} : {caps:x?}", m.name, t.elapsed());
+            println!("capacités {} en {:?} : {caps:x?}", m.name, t.elapsed());
             if let Ok(c) = caps {
                 let codes: Vec<u8> = c.keys().copied().filter(|&k| [0x10, 0x12, 0x14, 0x60, 0x62, 0xD6, 0xE2].contains(&k)).collect();
                 let vals = vcp_get(&m.key, &codes).unwrap();
-                println!("valeurs : {vals:x?}");
+                println!("valeurs : {vals:x?}");
                 // Une entrée se lit telle quelle, même au-delà du « maximum » annoncé.
                 if let (Some(list), Some((_, Some((cur, _))))) = (c.get(&0x60), vals.iter().find(|v| v.0 == 0x60)) {
                     assert!(list.contains(&((cur & 0xFF) as u8)), "entrée {cur:#x} absente de {list:x?}");

@@ -196,8 +196,8 @@ pub(crate) fn switch_input(key: &str, pair: (u8, u8)) -> (Level, String) {
     let current = display::vcp_get(key, &[display::VCP_INPUT]).ok().and_then(|v| v.first().and_then(|x| x.1)).map(|(cur, _)| cur & 0xFF);
     let to = next_input(pair, current);
     match display::vcp_set(key, display::VCP_INPUT, to.into()) {
-        Ok(()) => (Level::Ok, tr!("{name} : entrée {}", "{name}: input {}", input_name(to))),
-        Err(e) => (Level::Error, tr!("{name} : changement d'entrée impossible. {e}", "{name}: can't switch input. {e}")),
+        Ok(()) => (Level::Ok, tr!("{name} : entrée {}", "{name}: input {}", input_name(to))),
+        Err(e) => (Level::Error, tr!("{name} : changement d'entrée impossible. {e}", "{name}: can't switch input. {e}")),
     }
 }
 

@@ -108,7 +108,7 @@ impl State {
         }
         if let Some(pct) = schedule.target(now().1) {
             if self.set(app, pct) {
-                note(app, Level::Info, Src::Schedule, &tr!("Luminosité selon l'heure : {pct}{NNBSP}%", "Brightness by time of day: {pct}%"));
+                note(app, Level::Info, Src::Schedule, &tr!("Luminosité selon l'heure : {pct}{NNBSP}%", "Brightness by time of day: {pct}%"));
             }
         }
     }

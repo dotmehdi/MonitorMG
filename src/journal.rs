@@ -82,7 +82,7 @@ pub fn recent(n: usize) -> Vec<Entry> {
 mod tests {
     #[test]
     fn entries_roundtrip_as_json_lines() {
-        let e = super::Entry { at: 1, level: super::Level::Ok, source: "Menu".into(), text: "Profil « Bureau » appliqué".into(), undo: true };
+        let e = super::Entry { at: 1, level: super::Level::Ok, source: "Menu".into(), text: "Profil « Bureau » appliqué".into(), undo: true };
         let line = serde_json::to_string(&e).unwrap();
         assert!(!line.contains('\n'));
         let back: super::Entry = serde_json::from_str(&line).unwrap();

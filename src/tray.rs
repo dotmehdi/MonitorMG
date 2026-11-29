@@ -101,7 +101,7 @@ pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry
     }
     if let Some(u) = &d.undo {
         let short: String = u.chars().take(48).collect();
-        menu = menu.separator().item(&MenuItemBuilder::with_id("undo", tr!("Annuler : {short}", "Undo: {short}")).build(app)?);
+        menu = menu.separator().item(&MenuItemBuilder::with_id("undo", tr!("Annuler : {short}", "Undo: {short}")).build(app)?);
     }
     menu = menu.separator();
 
@@ -113,7 +113,7 @@ pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry
         }
         let label = match &m.mirror_of {
             Some(_) => tr!("{}\tdupliqué", "{}\tduplicated", m.name),
-            None => format!("{}\t{} × {} · {} Hz", m.name, m.w, m.h, m.hz),
+            None => format!("{}\t{} × {} · {} Hz", m.name, m.w, m.h, m.hz),
         };
         let mut res = SubmenuBuilder::new(app, t("Résolution", "Resolution"));
         for md in m.modes.iter().take(20) {
@@ -122,7 +122,7 @@ pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry
         }
         let mut hz = SubmenuBuilder::new(app, t("Fréquence", "Refresh rate"));
         for r in m.modes.iter().find(|md| md.w == m.w && md.h == m.h).map(|md| md.rates.as_slice()).unwrap_or_default() {
-            hz = hz.item(&CheckMenuItemBuilder::with_id(format!("hz|{}|{r}", m.key), format!("{r} Hz")).checked(*r == m.hz).build(app)?);
+            hz = hz.item(&CheckMenuItemBuilder::with_id(format!("hz|{}|{r}", m.key), format!("{r} Hz")).checked(*r == m.hz).build(app)?);
         }
         let mut sub = SubmenuBuilder::new(app, label);
         // Un menu natif ne peut pas contenir de curseur : des paliers, et un panneau
@@ -197,12 +197,12 @@ pub(crate) fn menu_action(app: &AppHandle, id: &str) {
             let hz = hz.parse().unwrap_or(m.hz);
             from_menu(app, &mode_label(&m.name, m.w, m.h, hz), true, || display::set_mode(key, m.w, m.h, hz))
         }),
-        ["topo", kind] => from_menu(app, &tr!("Projection : {}", "Projection: {}", topology_label(kind)), true, || display::set_topology(kind)),
+        ["topo", kind] => from_menu(app, &tr!("Projection : {}", "Projection: {}", topology_label(kind)), true, || display::set_topology(kind)),
         ["bright", key, pct] => {
             let pct: u32 = pct.parse().unwrap_or(50);
             display::set_brightness(key, pct).map(|()| {
                 follow(app, key, pct);
-                note(app, Level::Ok, Src::Menu, &tr!("{} : luminosité {pct}{NNBSP}%", "{}: brightness {pct}%", display::name(key)));
+                note(app, Level::Ok, Src::Menu, &tr!("{} : luminosité {pct}{NNBSP}%", "{}: brightness {pct}%", display::name(key)));
                 changed(app);
                 String::new()
             })

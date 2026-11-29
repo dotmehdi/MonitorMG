@@ -288,19 +288,19 @@ async fn set_rotation(app: AppHandle, key: String, deg: u32) -> Res<()> {
         270 => t("portrait retourné", "portrait (flipped)"),
         _ => t("paysage", "landscape"),
     };
-    let what = tr!("{} : orientation {label}", "{}: orientation {label}", display::name(&key));
+    let what = tr!("{} : orientation {label}", "{}: orientation {label}", display::name(&key));
     from_window(&app, &what, true, || display::set_rotation(&key, deg))
 }
 
 #[tauri::command]
 async fn set_scale(app: AppHandle, key: String, pct: u32) -> Res<()> {
-    let what = tr!("{} : mise à l'échelle {pct}{NNBSP}%", "{}: scale {pct}%", display::name(&key));
+    let what = tr!("{} : mise à l'échelle {pct}{NNBSP}%", "{}: scale {pct}%", display::name(&key));
     from_window(&app, &what, false, || display::set_scale(&key, pct))
 }
 
 #[tauri::command]
 async fn set_hdr(app: AppHandle, key: String, on: bool) -> Res<()> {
-    let what = tr!("{} : HDR {}", "{}: HDR {}", display::name(&key), if on { t("activé", "on") } else { t("désactivé", "off") });
+    let what = tr!("{} : HDR {}", "{}: HDR {}", display::name(&key), if on { t("activé", "on") } else { t("désactivé", "off") });
     from_window(&app, &what, false, || display::set_hdr(&key, on))
 }
 
@@ -454,7 +454,7 @@ async fn flyout_fit(window: WebviewWindow, h: f64) -> Res<()> {
 
 #[tauri::command]
 async fn set_topology(app: AppHandle, kind: String) -> Res<()> {
-    from_window(&app, &tr!("Projection : {}", "Projection: {}", topology_label(&kind)), true, || display::set_topology(&kind))
+    from_window(&app, &tr!("Projection : {}", "Projection: {}", topology_label(&kind)), true, || display::set_topology(&kind))
 }
 
 #[tauri::command]
@@ -499,7 +499,7 @@ async fn profile_save(app: AppHandle, name: String) -> Res<String> {
         s.profiles.push(p);
         Ok(())
     })?;
-    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » enregistré", "Profile “{name}” saved"));
+    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » enregistré", "Profile “{name}” saved"));
     changed(&app);
     Ok(id)
 }
@@ -518,7 +518,7 @@ async fn profile_update(app: AppHandle, id: String) -> Res<()> {
         (p.sig, p.tiles, p.snap, p.screens, p.windows) = (fresh.sig, fresh.tiles, fresh.snap, fresh.screens, fresh.windows);
         Ok(())
     })?;
-    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » remplacé par l'affichage actuel", "Profile “{name}” replaced with the current setup"));
+    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » remplacé par l'affichage actuel", "Profile “{name}” replaced with the current setup"));
     changed(&app);
     Ok(())
 }
@@ -527,7 +527,7 @@ async fn profile_update(app: AppHandle, id: String) -> Res<()> {
 async fn profile_rename(app: AppHandle, id: String, name: String) -> Res<()> {
     let name = clean_name(&name)?;
     let old = save_with(&app, |s| Ok(std::mem::replace(&mut s.get_mut(&id)?.name, name.clone())))?;
-    note(&app, Level::Ok, Src::Window, &tr!("Profil « {old} » renommé « {name} »", "Profile “{old}” renamed “{name}”"));
+    note(&app, Level::Ok, Src::Window, &tr!("Profil « {old} » renommé « {name} »", "Profile “{old}” renamed “{name}”"));
     changed(&app);
     Ok(())
 }
@@ -540,7 +540,7 @@ async fn profile_delete(app: AppHandle, id: String) -> Res<()> {
         Ok(name)
     })?;
     register_hotkeys(&app);
-    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » supprimé", "Profile “{name}” deleted"));
+    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » supprimé", "Profile “{name}” deleted"));
     changed(&app);
     Ok(())
 }
@@ -568,8 +568,8 @@ async fn profile_hotkey(app: AppHandle, id: String, hotkey: Option<String>) -> R
     assign_hotkey(&app, &id, hotkey.clone())?;
     let name = store(&app).get_mut(&id)?.name.clone();
     let what = match &hotkey {
-        Some(h) => tr!("Raccourci {h} attribué au profil « {name} »", "Shortcut {h} assigned to profile “{name}”"),
-        None => tr!("Raccourci du profil « {name} » retiré", "Shortcut removed from profile “{name}”"),
+        Some(h) => tr!("Raccourci {h} attribué au profil « {name} »", "Shortcut {h} assigned to profile “{name}”"),
+        None => tr!("Raccourci du profil « {name} » retiré", "Shortcut removed from profile “{name}”"),
     };
     note(&app, Level::Ok, Src::Window, &what);
     changed(&app);
@@ -600,7 +600,7 @@ async fn profile_auto(app: AppHandle, id: String, on: bool) -> Res<()> {
     save_with(&app, |s| {
         let p = s.get_mut(&id)?;
         if on && p.screens.is_empty() {
-            return Err(t("Profil trop ancien : remplacez-le d'abord par l'affichage actuel", "Profile too old. Replace it with the current setup first").into());
+            return Err(t("Profil trop ancien : remplacez-le d'abord par l'affichage actuel", "Profile too old. Replace it with the current setup first").into());
         }
         p.auto = on;
         Ok(())
@@ -617,7 +617,7 @@ async fn profile_triggers(app: AppHandle, id: String, triggers: store::Triggers)
         p.triggers = triggers.checked();
         Ok(p.name.clone())
     })?;
-    note(&app, Level::Ok, Src::Window, &tr!("Déclencheurs du profil « {name} » modifiés", "Triggers of profile “{name}” changed"));
+    note(&app, Level::Ok, Src::Window, &tr!("Déclencheurs du profil « {name} » modifiés", "Triggers of profile “{name}” changed"));
     changed(&app);
     Ok(())
 }
@@ -722,7 +722,7 @@ async fn profile_include(app: AppHandle, id: String, setting: String, on: bool) 
 async fn profile_shortcut(app: AppHandle, id: String) -> Res<String> {
     let p = store(&app).get_mut(&id)?.clone();
     let path = store::desktop_shortcut(&p)?;
-    note(&app, Level::Ok, Src::Window, &tr!("Raccourci du profil « {} » créé sur le bureau", "Desktop shortcut created for profile “{}”", p.name));
+    note(&app, Level::Ok, Src::Window, &tr!("Raccourci du profil « {} » créé sur le bureau", "Desktop shortcut created for profile “{}”", p.name));
     Ok(path)
 }
 
@@ -787,7 +787,7 @@ fn save_with<T>(app: &AppHandle, f: impl FnOnce(&mut store::Store) -> Res<T>) ->
 
 /// « AORUS FO32U2 : 3840 × 2160 à 200 Hz », pour le journal.
 fn mode_label(name: &str, w: u32, h: u32, hz: u32) -> String {
-    tr!("{name} : {w} × {h} à {hz} Hz", "{name}: {w} × {h} at {hz} Hz")
+    tr!("{name} : {w} × {h} à {hz} Hz", "{name}: {w} × {h} at {hz} Hz")
 }
 
 /// Applique les préférences DDC/CI au moteur d'affichage.
@@ -837,7 +837,7 @@ fn follow_screens_alone(s: &mut store::Store, src: &str) {
 fn rekey_text(moved: &rekey::Moved, seen: &[display::Seen]) -> String {
     let names = rekey::describe(moved, seen);
     tr!(
-        "Windows a changé l'identifiant de connecteur de {names} : profils rattachés",
+        "Windows a changé l'identifiant de connecteur de {names} : profils rattachés",
         "Windows changed the connector ID of {names}: profiles reattached"
     )
 }
@@ -951,7 +951,7 @@ fn act(app: &AppHandle, src: Src, what: &str, risky: bool, f: impl FnOnce() -> R
                 note_with(app, Level::Warn, src, &format!("{what}. {warn}"), undoable);
             }
         }
-        Err(e) => note(app, Level::Error, src, &tr!("{what} : échec. {e}", "{what}: failed. {e}")),
+        Err(e) => note(app, Level::Error, src, &tr!("{what} : échec. {e}", "{what}: failed. {e}")),
     }
     changed(app);
     r
@@ -978,11 +978,11 @@ fn apply_profile(app: &AppHandle, src: Src, id: &str) -> Res<String> {
     let windows = p.placed_windows().to_vec();
     let (name, snap) = (p.name, p.snap);
     let what = match src {
-        Src::Plug => tr!("Profil « {name} » appliqué au branchement", "Profile “{name}” applied on connect"),
-        Src::Schedule => tr!("Profil « {name} » appliqué à l'heure prévue", "Profile “{name}” applied on schedule"),
-        Src::Power => tr!("Profil « {name} » appliqué au changement d'alimentation", "Profile “{name}” applied on power change"),
-        Src::Program => tr!("Profil « {name} » appliqué au lancement de son programme", "Profile “{name}” applied when its program started"),
-        _ => tr!("Profil « {name} » appliqué", "Profile “{name}” applied"),
+        Src::Plug => tr!("Profil « {name} » appliqué au branchement", "Profile “{name}” applied on connect"),
+        Src::Schedule => tr!("Profil « {name} » appliqué à l'heure prévue", "Profile “{name}” applied on schedule"),
+        Src::Power => tr!("Profil « {name} » appliqué au changement d'alimentation", "Profile “{name}” applied on power change"),
+        Src::Program => tr!("Profil « {name} » appliqué au lancement de son programme", "Profile “{name}” applied when its program started"),
+        _ => tr!("Profil « {name} » appliqué", "Profile “{name}” applied"),
     };
     // Un profil peut laisser les écrans noirs : confirmé comme un changement de mode.
     // En attendant, Windows ne l'enregistre pas : rebrancher les écrans rend la
@@ -1005,7 +1005,7 @@ fn undo_last(app: &AppHandle, src: Src) -> Res<()> {
     let Some((snap, what)) = lock(&state_of(app).undo).take() else {
         return Err(t("Rien à annuler", "Nothing to undo").into());
     };
-    act(app, src, &tr!("Annulé : {what}", "Undone: {what}"), false, || display::restore(&snap, display::Extras::UNDO, true).map(|_| String::new())).map(drop)
+    act(app, src, &tr!("Annulé : {what}", "Undone: {what}"), false, || display::restore(&snap, display::Extras::UNDO, true).map(|_| String::new())).map(drop)
 }
 
 /// Hors de la fenêtre, une erreur ou un avertissement doit rester visible.
@@ -1123,7 +1123,7 @@ fn guarded<T>(app: &AppHandle, snap: display::Snapshot, f: impl FnOnce() -> Res<
             }
             Some((_, Err(e))) => {
                 note(&app, Level::Error, Src::System, &tr!("Retour à l'affichage précédent impossible. {e}", "Can't restore the previous display settings. {e}"));
-                report(&app, &tr!("Retour impossible : {e}", "Can't revert: {e}"));
+                report(&app, &tr!("Retour impossible : {e}", "Can't revert: {e}"));
             }
         }
         changed(&app);
@@ -1157,12 +1157,12 @@ fn apply_from_desktop(id: &str) {
     // Préférences DDC/CI comprises : écran bloqué, plage et code de la luminosité.
     display::tune(s.by_key().iter().map(|(k, sc)| (k.clone(), sc.tune())).collect());
     let Some(p) = s.profiles.iter().find(|p| p.id == id || p.name == id) else {
-        let e = tr!("Profil « {id} » introuvable", "Profile “{id}” not found");
+        let e = tr!("Profil « {id} » introuvable", "Profile “{id}” not found");
         journal::write(Level::Error, desk, &e);
         store::alert(&e);
         return;
     };
-    let what = tr!("Profil « {} » appliqué", "Profile “{}” applied", p.name);
+    let what = tr!("Profil « {} » appliqué", "Profile “{}” applied", p.name);
     let r = display::restore(&p.snap, p.extras(), true);
     if r.is_ok() && !p.placed_windows().is_empty() {
         thread::sleep(WINDOWS_SETTLE);
@@ -1178,8 +1178,8 @@ fn apply_from_desktop(id: &str) {
             store::alert(&m);
         }
         Err(e) => {
-            journal::write(Level::Error, desk, &tr!("{what} : échec. {e}", "{what}: failed. {e}"));
-            store::alert(&tr!("Le profil « {} » n'a pas pu être appliqué.\n\n{e}", "Profile “{}” couldn't be applied.\n\n{e}", p.name));
+            journal::write(Level::Error, desk, &tr!("{what} : échec. {e}", "{what}: failed. {e}"));
+            store::alert(&tr!("Le profil « {} » n'a pas pu être appliqué.\n\n{e}", "Profile “{}” couldn't be applied.\n\n{e}", p.name));
         }
     }
 }
@@ -1192,11 +1192,11 @@ fn log_startup() {
         let list: Vec<String> = ms
             .iter()
             .map(|m| match m.active {
-                true => format!("{} {}×{} {} Hz ({})", m.name, m.w, m.h, m.hz, m.connector),
+                true => format!("{} {}×{} {} Hz ({})", m.name, m.w, m.h, m.hz, m.connector),
                 false => tr!("{} désactivé ({})", "{} disabled ({})", m.name, m.connector),
             })
             .collect();
-        journal::write(Level::Info, Src::System.label(), &tr!("Écrans : {}", "Displays: {}", list.join(", ")));
+        journal::write(Level::Info, Src::System.label(), &tr!("Écrans : {}", "Displays: {}", list.join(", ")));
     }
 }
 
@@ -1207,7 +1207,7 @@ fn main() {
     // Une erreur interne laisse une trace dans le journal, même sans console.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        journal::write(Level::Error, Src::System.label(), &tr!("Erreur interne : {info}", "Internal error: {info}"));
+        journal::write(Level::Error, Src::System.label(), &tr!("Erreur interne : {info}", "Internal error: {info}"));
         default_hook(info);
     }));
 
@@ -1331,7 +1331,7 @@ fn main() {
             }
         }),
         Err(e) => {
-            journal::write(Level::Error, Src::System.label(), &tr!("Démarrage impossible : {e}", "Can't start: {e}"));
+            journal::write(Level::Error, Src::System.label(), &tr!("Démarrage impossible : {e}", "Can't start: {e}"));
             store::alert(&tr!("MonitorMG n'a pas pu démarrer.\n\n{e}", "MonitorMG couldn't start.\n\n{e}"));
         }
     }

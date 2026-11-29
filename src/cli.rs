@@ -61,7 +61,7 @@ fn pick(names: &[(String, String)], sel: &str) -> Option<usize> {
 /// Écran désigné en ligne de commande, ou l'erreur à afficher.
 fn find(mons: &[display::Monitor], screens: &BTreeMap<String, store::Screen>, sel: &str) -> Res<display::Monitor> {
     let names: Vec<(String, String)> = mons.iter().map(|m| (m.name.clone(), screens.get(&m.key).map(|s| s.name.clone()).unwrap_or_default())).collect();
-    pick(&names, sel).map(|i| mons[i].clone()).ok_or_else(|| tr!("Écran « {sel} » introuvable", "Display “{sel}” not found"))
+    pick(&names, sel).map(|i| mons[i].clone()).ok_or_else(|| tr!("Écran « {sel} » introuvable", "Display “{sel}” not found"))
 }
 
 /// Règle la luminosité de l'écran désigné, ou de tous les écrans réglables, réglages liés
@@ -82,7 +82,7 @@ fn brightness(screens: &BTreeMap<String, store::Screen>, pct: u32, screen: Optio
         }
     }
     Ok(match (screen, targets.as_slice()) {
-        (Some(_), [m]) => tr!("{} : luminosité {pct}{NNBSP}%", "{}: brightness {pct}%", m.name),
+        (Some(_), [m]) => tr!("{} : luminosité {pct}{NNBSP}%", "{}: brightness {pct}%", m.name),
         _ => tr!("Luminosité {pct}{NNBSP}%", "Brightness {pct}%"),
     })
 }
@@ -93,7 +93,7 @@ fn input(screens: &BTreeMap<String, store::Screen>, sel: &str) -> Res<(Level, St
     let pair = screens
         .get(&m.key)
         .and_then(|s| s.inputs)
-        .ok_or_else(|| tr!("{} : choisissez d'abord ses deux entrées dans la vue DDC/CI", "{}: pick its two inputs in the DDC/CI view first", m.name))?;
+        .ok_or_else(|| tr!("{} : choisissez d'abord ses deux entrées dans la vue DDC/CI", "{}: pick its two inputs in the DDC/CI view first", m.name))?;
     Ok(switch_input(&m.key, pair))
 }
 
@@ -121,7 +121,7 @@ pub(crate) fn run(app: &AppHandle, cmd: Cmd) {
             match found {
                 Some(pid) => apply_profile(app, Src::Desktop, &pid),
                 None => {
-                    let e = tr!("Profil « {id} » introuvable", "Profile “{id}” not found");
+                    let e = tr!("Profil « {id} » introuvable", "Profile “{id}” not found");
                     note(app, Level::Error, Src::Desktop, &e);
                     Err(e)
                 }
@@ -184,7 +184,7 @@ fn console() {
 /// Arguments refusés : dit pourquoi, dans le terminal et dans une boîte de dialogue.
 pub(crate) fn refuse(e: &str) {
     console();
-    let _ = writeln!(std::io::stderr(), "MonitorMG : {e}");
+    let _ = writeln!(std::io::stderr(), "MonitorMG : {e}");
     store::alert(e);
 }
 

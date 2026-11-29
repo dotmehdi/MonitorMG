@@ -377,7 +377,7 @@ function renderInspector() {
   );
 
   const rows = [
-    m.brightness != null && row(t("Luminosité"), m.soft ? t("Logicielle : cet écran ne répond pas en DDC/CI, un voile l'assombrit") : null, brightnessSlider(m), true),
+    m.brightness != null && row(t("Luminosité"), m.soft ? t("Logicielle : cet écran ne répond pas en DDC/CI, un voile l'assombrit") : null, brightnessSlider(m), true),
     own && row(t("Résolution"), null, resSelect),
     own && m.scale && row(t("Mise à l'échelle"), t("Taille du texte et des fenêtres"), scaleSelect(m)),
     own &&
@@ -602,11 +602,11 @@ function rangeInputs(id, range, label, onSave) {
       min: 0,
       max: 100,
       value: v,
-      "aria-label": t(i ? "{0}, maximum en %" : "{0}, minimum en %", label),
+      "aria-label": t(i ? "{0}, maximum en %" : "{0}, minimum en %", label),
       onchange: () => {
         const r = [Number(lo.value), Number(hi.value)];
         if (!(r[0] >= 0 && r[1] <= 100 && r[0] < r[1])) {
-          toast(t("Plage invalide : le minimum doit rester sous le maximum"), "error");
+          toast(t("Plage invalide : le minimum doit rester sous le maximum"), "error");
           [lo.value, hi.value] = range;
           return;
         }
@@ -718,7 +718,7 @@ function inputToggleRows(m, sc, k, save) {
       id: `dk-${k}`,
       class: "btn",
       disabled: !sc.inputs && !keys,
-      "aria-label": keys ? t("Raccourci pour {0} : {1}", what, keys.join(" ")) : t("Choisir un raccourci pour {0}", what),
+      "aria-label": keys ? t("Raccourci pour {0} : {1}", what, keys.join(" ")) : t("Choisir un raccourci pour {0}", what),
       onclick: async () => {
         const combo = await askHotkey(sc.input_hotkey, t("Appuyez sur la combinaison qui basculera l'entrée de {0}, où que vous soyez.", m.name));
         if (combo !== undefined) run("input_hotkey", { key: m.key, hotkey: combo });
@@ -740,7 +740,7 @@ function inputToggleRows(m, sc, k, save) {
         "div",
         { class: "row-label" },
         el("span", { text: t("Raccourci") }),
-        el("small", { text: sc.inputs ? t("Change la source affichée : l'écran peut quitter ce PC") : t("Choisissez d'abord les deux entrées") }),
+        el("small", { text: sc.inputs ? t("Change la source affichée : l'écran peut quitter ce PC") : t("Choisissez d'abord les deux entrées") }),
       ),
       hotkey,
     ),
@@ -775,7 +775,7 @@ function featureRows(m, sc, code, save) {
     min: 1,
     max: 100,
     value: f.stop,
-    "aria-label": t("Luminosité à laquelle {0} atteint son maximum, en %", vcpName(code)),
+    "aria-label": t("Luminosité à laquelle {0} atteint son maximum, en %", vcpName(code)),
     onchange: (e) => patch({ stop: Math.min(100, Math.max(1, Number(e.target.value) || 100)) }),
   });
   rows.push(
@@ -799,7 +799,7 @@ async function addCode(sc, save) {
   const v = await askName(t("Ajouter un code VCP"), "", t("Ajouter"), t("Code hexadécimal, par exemple 0x87"));
   if (v == null) return;
   const code = /^(0x)?[0-9a-f]{1,2}$/i.test(v) ? parseInt(v.replace(/^0x/i, ""), 16) : NaN;
-  if (!(code > 0 && code <= 0xff)) return toast(t("Code invalide : entrez une valeur de 0x01 à 0xFF"), "error");
+  if (!(code > 0 && code <= 0xff)) return toast(t("Code invalide : entrez une valeur de 0x01 à 0xFF"), "error");
   if (VCP_SYSTEM.has(code)) return toast(t("Ce code est une commande (remise à zéro…), pas un réglage"), "error");
   if (sc.features.some((f) => f.code === code)) return toast(t("Ce réglage est déjà dans le panneau"), "warn");
   save((s) => ({ features: [...s.features.filter((f) => f.code !== code), { code, range: [0, 100], linked: false, stop: 100 }] }));
@@ -817,7 +817,7 @@ function capsList(sc) {
       {},
       ...codes.flatMap((c) => [
         el("dt", { text: hex(c) }),
-        el("dd", { text: vcpName(c) + (sc.caps[c].length ? ` : ${sc.caps[c].map((v) => vcpValueName(c, v)).join(", ")}` : "") }),
+        el("dd", { text: vcpName(c) + (sc.caps[c].length ? ` : ${sc.caps[c].map((v) => vcpValueName(c, v)).join(", ")}` : "") }),
       ]),
     ),
   );
@@ -862,7 +862,7 @@ function renderProfiles() {
             p.active && el("span", { class: "sr-only", text: t(", affichage actuel") }),
             p.auto && el("span", { class: "i", title: t("Appliqué au branchement de ses écrans"), "aria-label": t("Appliqué au branchement"), text: PLUG }),
             triggersText(p) && el("span", { class: "i", title: triggersText(p), "aria-label": triggersText(p), text: CLOCK }),
-            p.hotkey && el("kbd", { title: t("Raccourci clavier : {0}", keyParts(p.hotkey).join("+")), text: keyParts(p.hotkey).join("+") }),
+            p.hotkey && el("kbd", { title: t("Raccourci clavier : {0}", keyParts(p.hotkey).join("+")), text: keyParts(p.hotkey).join("+") }),
           ),
         ),
       ),
@@ -941,7 +941,7 @@ async function extrasProfile(p) {
     el(
       "label",
       { class: "row" },
-      el("span", { class: "row-label" }, el("span", { text: names[x.id] }), el("small", { text: x.stored ? t("Enregistré : {0}", x.stored) : t("Absent de ce profil") })),
+      el("span", { class: "row-label" }, el("span", { text: names[x.id] }), el("small", { text: x.stored ? t("Enregistré : {0}", x.stored) : t("Absent de ce profil") })),
       el("input", {
         type: "checkbox",
         role: "switch",
@@ -966,7 +966,7 @@ async function extrasProfile(p) {
       el("p", { text: t("Désactivez un réglage pour garder sa valeur actuelle quand {0} est appliqué.", p.name) }),
       el("div", { class: "stack" }, ...rows),
       el("p", { class: "dialog-note", text: t("Disposition, activation, résolution, fréquence et orientation sont toujours appliquées.") }),
-      el("p", { class: "dialog-note", text: t("Les fenêtres sont celles ouvertes à l'enregistrement du profil ; « Remplacer par l'affichage actuel » les met à jour.") }),
+      el("p", { class: "dialog-note", text: t("Les fenêtres sont celles ouvertes à l'enregistrement du profil ; « Remplacer par l'affichage actuel » les met à jour.") }),
     ],
     [{ label: t("Fermer"), value: "ok", primary: true }],
   );
@@ -1005,7 +1005,7 @@ async function triggersProfile(p) {
       el(
         "div",
         { class: "stack triggers" },
-        row(t("Chaque jour à"), t("Vide : jamais"), at),
+        row(t("Chaque jour à"), t("Vide : jamais"), at),
         row(t("Alimentation"), t("Sur un portable"), power),
         row(t("Au lancement de"), t("Nom du programme"), exe),
       ),
@@ -1027,7 +1027,7 @@ async function renameProfile(p) {
 /** Écrase le profil : rien ne permet de revenir à l'ancien contenu, on demande d'abord. */
 async function replaceProfile(p) {
   const r = await openDialog(
-    t("Remplacer {0} ?", p.name),
+    t("Remplacer {0} ?", p.name),
     [el("p", { text: t("Le profil prendra la disposition et les réglages actuels. Son contenu actuel sera perdu.") })],
     [
       { label: t("Remplacer"), value: "ok", primary: true },
@@ -1039,7 +1039,7 @@ async function replaceProfile(p) {
 
 async function deleteProfile(p) {
   const r = await openDialog(
-    t("Supprimer {0} ?", p.name),
+    t("Supprimer {0} ?", p.name),
     [el("p", { text: t("Son raccourci clavier et ses raccourcis sur le bureau ne fonctionneront plus.") })],
     [
       { label: t("Supprimer"), value: "ok", primary: true },
@@ -1073,7 +1073,7 @@ function dayLabel(ms) {
 function renderActivity() {
   const box = $("#activity-list");
   $("#undo-btn").disabled = !S?.undo;
-  $("#undo-label").textContent = S?.undo ? t("Annuler : {0}", S.undo) : t("Annuler");
+  $("#undo-label").textContent = S?.undo ? t("Annuler : {0}", S.undo) : t("Annuler");
   const items = (ACT ?? []).filter((a) => a.level !== "info");
   if (!items.length) {
     box.replaceChildren(el("p", { class: "page-empty", text: t("Aucune activité pour l'instant. Chaque changement d'affichage apparaîtra ici, d'où qu'il vienne.") }));
@@ -1177,7 +1177,7 @@ function renderSettings() {
   ]) {
     const keys = combo ? keyParts(combo) : null;
     $(id).replaceChildren(...(keys ? spaced(keys.map((k) => el("kbd", { text: k }))) : [t("Choisir…")]));
-    $(id).setAttribute("aria-label", keys ? t("Raccourci pour {0} : {1}", what, keys.join(" ")) : t("Choisir un raccourci pour {0}", what));
+    $(id).setAttribute("aria-label", keys ? t("Raccourci pour {0} : {1}", what, keys.join(" ")) : t("Choisir un raccourci pour {0}", what));
   }
   for (const o of document.querySelectorAll("#step option, #id-lit option[value]:not([value='']), #id-dim option")) o.textContent = `${o.value}${NNBSP}%`;
   $("#id-lit").value = S.identify.lit == null ? "" : String(S.identify.lit);
@@ -1259,7 +1259,7 @@ function stepRow([min, pct]) {
     min: 0,
     max: 100,
     value: pct,
-    "aria-label": t("Luminosité de l'étape, en %"),
+    "aria-label": t("Luminosité de l'étape, en %"),
     onchange: (e) => edit((s) => [s[0], clamp(Math.round(Number(e.target.value) || 0), 0, 100)]),
   });
   const remove = el(
