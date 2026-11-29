@@ -4,7 +4,8 @@
 //! réglages (`save_with`) et le démarrage. Le reste est rangé par module : moteur d'affichage
 //! (`display`), réglages (`store`), fenêtres (`views`), zone de notification (`tray`),
 //! raccourcis (`hotkeys`), surveillance (`watch`), automatismes (`auto`), ligne de commande
-//! (`cli`), mises à jour (`update`), éclairage nocturne de Windows (`nightlight`). Architecture et règles : docs/DEVELOPPEMENT.md.
+//! (`cli`), mises à jour (`update`), éclairage nocturne de Windows (`nightlight`), écran et
+//! veille (`power`). Architecture et règles : docs/DEVELOPPEMENT.md.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -24,6 +25,7 @@ mod journal;
 mod nightlight;
 mod hotkeys;
 mod placement;
+mod power;
 mod rekey;
 mod store;
 mod tray;
@@ -726,6 +728,7 @@ async fn night_schedule(app: AppHandle, on: bool, sun: bool, start: u32, end: u3
 async fn windows_settings(page: String) -> Res<()> {
     let uri = match page.as_str() {
         "nightlight" => w!("ms-settings:nightlight"),
+        "power" => w!("ms-settings:powersleep"),
         _ => return Err(t("Page inconnue", "Unknown page").into()),
     };
     let r = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, w!("open"), uri, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
@@ -734,6 +737,20 @@ async fn windows_settings(page: String) -> Res<()> {
         true => Ok(()),
         false => Err(t("Impossible d'ouvrir les paramètres de Windows", "Can't open Windows Settings").into()),
     }
+}
+
+/// Écran et veille, boutons et capot : réglages du mode d'alimentation actif de Windows.
+#[tauri::command]
+async fn power_state() -> Res<power::Power> {
+    power::read()
+}
+
+/// Écrit un réglage d'alimentation, sur secteur ou sur batterie (`dc`), et le consigne.
+#[tauri::command]
+async fn power_set(app: AppHandle, id: String, dc: bool, value: u32) -> Res<()> {
+    power::set(&id, dc, value)?;
+    note(&app, Level::Ok, Src::Window, &power::describe(&id, dc, value));
+    Ok(())
 }
 
 /// Réglages avancés : enregistrés, puis appliqués au moteur d'affichage.
@@ -1367,6 +1384,8 @@ fn main() {
             night_strength,
             night_schedule,
             windows_settings,
+            power_state,
+            power_set,
             profile_include,
             profile_shortcut,
             set_autostart,

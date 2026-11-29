@@ -1988,6 +1988,27 @@ option::checkmark {
   color: var(--text-2);
 }
 
+/* Alimentation : deux listes par rangée, sur batterie puis sur secteur, sous leur en-tête. */
+.power-pair {
+  display: inline-flex;
+  gap: var(--s2);
+}
+
+.power-pair select,
+.power-cols span {
+  width: 224px;
+}
+
+.power-cols {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--s2);
+  padding: 0 calc(var(--s4) + 1px);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
 /* Pages réglées par des rangées : un peu d'air sous le texte d'introduction. */
 .lede + .settings-body {
   margin-top: var(--s4);

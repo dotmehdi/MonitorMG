@@ -12,6 +12,7 @@
       <button class="nav-item" data-view="layout" aria-current="page"><span class="i" aria-hidden="true">&#xE7F4;</span>Disposition</button>
       <button class="nav-item" data-view="ddc"><span class="i" aria-hidden="true">&#xE9E9;</span>DDC/CI</button>
       <button class="nav-item" data-view="night"><span class="i" aria-hidden="true">&#xF08C;</span>Éclairage nocturne</button>
+      <button class="nav-item" data-view="power"><span class="i" aria-hidden="true">&#xE7E8;</span>Alimentation</button>
       <button class="nav-item" data-view="activity"><span class="i" aria-hidden="true">&#xE81C;</span>Activité<span class="nav-dot" id="activity-dot" hidden></span></button>
       <button class="nav-item" data-view="settings"><span class="i" aria-hidden="true">&#xE713;</span>Paramètres</button>
     </nav>
@@ -112,6 +113,23 @@
       <div class="page-body">
         <p class="lede">L'éclairage nocturne de Windows lui-même, sans filtre ajouté : ce que vous réglez ici est ce que montre la page Écran des paramètres de Windows, et inversement.</p>
         <div id="night" class="settings-body"></div>
+      </div>
+    </section>
+
+    <section class="view view-page" id="view-power" aria-labelledby="power-title" hidden>
+      <header class="toolbar">
+        <div class="title-block">
+          <h1 id="power-title">Alimentation</h1>
+        </div>
+        <div class="toolbar-actions">
+          <button class="btn" id="power-windows" title="Ouvrir la page Alimentation des paramètres de Windows">
+            <span class="i" aria-hidden="true">&#xE8A7;</span>Paramètres de Windows
+          </button>
+        </div>
+      </header>
+      <div class="page-body">
+        <p class="lede">Les réglages de Windows eux-mêmes, ceux du mode d'alimentation actif : ce que vous réglez ici est ce que montrent les paramètres de Windows, et inversement.</p>
+        <div id="power" class="settings-body"></div>
       </div>
     </section>
 

@@ -82,6 +82,18 @@
   // ?night=none : jamais enregistré sur ce PC.
   state.night = q.get("night") === "none" ? null : { on: true, strength: 62, schedule: true, sun: false, start: 21 * 60 + 30, end: 7 * 60, located: false };
   state.night_hotkey = null;
+  // ?desktop=1 : PC de bureau, sans batterie ni capot.
+  const desktop = q.get("desktop") === "1";
+  const power = {
+    plan: L("Utilisation normale", "Balanced"),
+    battery: !desktop,
+    lid: !desktop,
+    button: true,
+    sleep_button: false,
+    can_sleep: q.get("nosleep") !== "1",
+    can_hibernate: true,
+    values: { display: [600, 300], sleep: [1800, 900], hibernate: [10800, 0x7fffffff], lid: [1, 1], button: [3, 2], sleep_button: [1, 1] },
+  };
   state.profiles[1].extras = extras(pct(150), "", pct(60));
   state.profiles[2].extras = extras(pct(100), "", "");
   state.profiles[3].extras = extras(pct(200), L("activé", "on"), pct(60));
@@ -140,6 +152,11 @@
         if (cmd === "set_auto_update") state.auto_update = { ...args.auto };
         if (cmd === "set_advanced") state.advanced = { ...args.advanced };
         if (cmd === "night_on") state.night.on = args.on;
+        if (cmd === "power_state") return structuredClone(power);
+        if (cmd === "power_set") {
+          const v = power.values[args.id];
+          v[args.dc ? 1 : 0] = args.value;
+        }
         if (cmd === "night_strength") state.night.strength = args.pct;
         if (cmd === "night_schedule") Object.assign(state.night, { schedule: args.on, sun: args.sun, start: args.start, end: args.end });
         if (cmd === "open_releases") console.log("ouverture de la page des versions");

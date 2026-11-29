@@ -23,6 +23,8 @@
     "allow-night-strength",
     "allow-night-schedule",
     "allow-windows-settings",
+    "allow-power-state",
+    "allow-power-set",
     "allow-profile-include",
     "allow-profile-delete",
     "allow-profile-hotkey",

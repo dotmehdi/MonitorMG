@@ -48,6 +48,8 @@ const COMMANDS: &[&str] = &[
     "night_strength",
     "night_schedule",
     "windows_settings",
+    "power_state",
+    "power_set",
     "profile_include",
     "profile_shortcut",
     "set_autostart",

@@ -14,6 +14,7 @@ Rust + [Tauri 2](https://tauri.app). L'interface est en HTML, CSS et JavaScript,
 | `src/watch.rs` | Branchements, changements d'affichage et de thème ; profils automatiques ; alimentation et sortie de veille, transmises à `auto`. |
 | `src/auto.rs` | Automatismes : luminosité selon l'heure (`Schedule`), profils à heure fixe, au changement d'alimentation et au lancement d'un programme (`Triggers`). |
 | `src/nightlight.rs` | Éclairage nocturne de Windows : relecture et écriture des deux valeurs du CloudStore (état, réglages) au format Bond compact, en ne changeant que les champs voulus et en faisant avancer l'horodatage ; surveillance des deux clés (`RegNotifyChangeKeyValue`). |
+| `src/power.rs` | Écran et veille, boutons et capot : réglages du mode d'alimentation actif (`PowerRead/WriteAC/DCValueIndex`, puis `PowerSetActiveScheme` pour les appliquer), capacités de la machine (`GetPwrCapabilities` : batterie, capot, boutons, veille, veille prolongée). |
 | `src/dim.rs` | Luminosité logicielle : voiles sombres (fenêtres en couches, traversées par les clics) posés par le thread de surveillance sur les écrans sans luminosité matérielle. |
 | `src/placement.rs` | Place des fenêtres d'un profil : relevé (`EnumWindows`, `GetWindowPlacement`), association aux fenêtres ouvertes (`pair`), remise en place. |
 | `src/rekey.rs` | Écrans renumérotés par Windows (pilote réinstallé ou mis à jour, écran rebranché ailleurs) : profils rattachés à l'écran branché du même modèle, sur le même adaptateur (`matches`, `run`). Identité de chaque écran branché pour ses préférences DDC/CI (`ids`), reprise des préférences rangées par connecteur avant la 2.3.1 (`adopt`). |
@@ -100,7 +101,7 @@ Pour piloter la fenêtre d'une copie lancée hors de `target/`, `WEBVIEW2_ADDITI
 ## Commandes
 
 ```
-cargo test                     # 61 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
+cargo test                     # 63 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
 cargo test -- --ignored        # test réel de la luminosité, écran par écran (modifie puis rétablit)
 cargo clippy --all-targets     # aucun avertissement attendu, lints de verrous compris
 cargo audit                    # vulnérabilités connues des dépendances

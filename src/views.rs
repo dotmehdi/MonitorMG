@@ -48,7 +48,7 @@ pub(crate) fn show_main(app: &AppHandle) {
 
 /// Ouvre la fenêtre principale, sur une vue donnée (« ddc »…) si besoin.
 pub(crate) fn show_main_at(app: &AppHandle, view: Option<String>) {
-    let view = view.filter(|v| ["layout", "ddc", "night", "activity", "settings"].contains(&v.as_str()));
+    let view = view.filter(|v| ["layout", "ddc", "night", "power", "activity", "settings"].contains(&v.as_str()));
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
