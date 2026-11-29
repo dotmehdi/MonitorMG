@@ -189,24 +189,34 @@ function moveTo(m, others, to) {
   return run("set_positions", { list });
 }
 
+/** Éléments séparés par une espace : le nom accessible d'un bouton les retrouve tels
+ *  qu'affichés (WCAG 2.5.3), au lieu de les lire collés (« 12AORUS »). */
+const spaced = (nodes) => nodes.flatMap((n, i) => (i ? [" ", n] : [n]));
+
 /** Tuile d'un écran ; des écrans dupliqués partagent la leur, numérotée « 1 | 2 » comme dans Windows. */
 function tile(m, mirrors, act) {
   const group = [m, ...mirrors];
   const name = group.map((o) => o.name).join(" + ");
+  const nums = group.map((o) => o.n);
+  const res = `${m.w} × ${m.h} · ${m.hz} Hz`;
   const b = el(
     "button",
     {
       class: "tile" + (act.length < 2 ? " single" : ""),
       "aria-pressed": String(m.key === sourceOf(sel)),
-      "aria-label": t("Écran {0}, {1}, {2} par {3}", group.map((o) => o.n).join(t(" et ")), name, m.w, m.h) + (m.primary ? t(", principal") : ""),
+      // Le texte affiché, dans l'ordre : numéros, nom, mode.
+      "aria-label": t("Écran {0}, {1}, {2}", nums.join(" "), name, res) + (m.primary ? t(", principal") : ""),
       "aria-keyshortcuts": act.length > 1 ? "ArrowLeft ArrowRight ArrowUp ArrowDown" : null,
       // Les petites tuiles n'affichent que leur numéro : l'infobulle garde le reste lisible.
-      title: `${name}\n${m.w} × ${m.h} · ${m.hz} Hz`,
+      title: `${name}\n${res}`,
       "data-key": m.key,
     },
-    el("span", { class: "num", text: group.map((o) => o.n).join(" | ") }),
-    el("span", { class: "name", text: name }),
-    el("span", { class: "res", text: `${m.w} × ${m.h} · ${m.hz} Hz` }),
+    // Le trait entre les numéros est tracé en CSS : le caractère « | » descendait sur le nom.
+    ...spaced([
+      el("span", { class: "num" }, ...spaced(nums.map((n) => el("span", { text: n })))),
+      el("span", { class: "name", text: name }),
+      el("span", { class: "res", text: res }),
+    ]),
     m.primary && el("span", { class: "taskbar", "aria-hidden": "true" }),
   );
   place(b, m.x, m.y, m.w, m.h);
@@ -708,13 +718,13 @@ function inputToggleRows(m, sc, k, save) {
       id: `dk-${k}`,
       class: "btn",
       disabled: !sc.inputs && !keys,
-      "aria-label": keys ? t("Raccourci pour {0} : {1}", what, keys.join("+")) : t("Choisir un raccourci pour {0}", what),
+      "aria-label": keys ? t("Raccourci pour {0} : {1}", what, keys.join(" ")) : t("Choisir un raccourci pour {0}", what),
       onclick: async () => {
         const combo = await askHotkey(sc.input_hotkey, t("Appuyez sur la combinaison qui basculera l'entrée de {0}, où que vous soyez.", m.name));
         if (combo !== undefined) run("input_hotkey", { key: m.key, hotkey: combo });
       },
     },
-    ...(keys ? keys.map((x) => el("kbd", { text: x })) : [t("Choisir…")]),
+    ...(keys ? spaced(keys.map((x) => el("kbd", { text: x }))) : [t("Choisir…")]),
   );
   return [
     el(
@@ -852,7 +862,7 @@ function renderProfiles() {
             p.active && el("span", { class: "sr-only", text: t(", affichage actuel") }),
             p.auto && el("span", { class: "i", title: t("Appliqué au branchement de ses écrans"), "aria-label": t("Appliqué au branchement"), text: PLUG }),
             triggersText(p) && el("span", { class: "i", title: triggersText(p), "aria-label": triggersText(p), text: CLOCK }),
-            p.hotkey && el("kbd", { title: t("Raccourci clavier"), text: keyParts(p.hotkey).join("+") }),
+            p.hotkey && el("kbd", { title: t("Raccourci clavier : {0}", keyParts(p.hotkey).join("+")), text: keyParts(p.hotkey).join("+") }),
           ),
         ),
       ),
@@ -1166,8 +1176,8 @@ function renderSettings() {
     ["#down-hotkey", S.down_hotkey, t("baisser la luminosité")],
   ]) {
     const keys = combo ? keyParts(combo) : null;
-    $(id).replaceChildren(...(keys ? keys.map((k) => el("kbd", { text: k })) : [t("Choisir…")]));
-    $(id).setAttribute("aria-label", keys ? t("Raccourci pour {0} : {1}", what, keys.join("+")) : t("Choisir un raccourci pour {0}", what));
+    $(id).replaceChildren(...(keys ? spaced(keys.map((k) => el("kbd", { text: k }))) : [t("Choisir…")]));
+    $(id).setAttribute("aria-label", keys ? t("Raccourci pour {0} : {1}", what, keys.join(" ")) : t("Choisir un raccourci pour {0}", what));
   }
   for (const o of document.querySelectorAll("#step option, #id-lit option[value]:not([value='']), #id-dim option")) o.textContent = `${o.value}${NNBSP}%`;
   $("#id-lit").value = S.identify.lit == null ? "" : String(S.identify.lit);

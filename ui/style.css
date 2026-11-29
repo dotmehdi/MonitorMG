@@ -855,7 +855,10 @@ kbd {
   transition: none;
 }
 
+/* Écrans dupliqués : « 1 | 2 », le trait tracé comme sur la carte d'identification. */
 .tile .num {
+  display: flex;
+  align-items: baseline;
   font: 600 var(--num, 32px) / 1 var(--font-display);
   font-variant-numeric: tabular-nums;
 }
@@ -877,6 +880,11 @@ kbd {
 .tile .res {
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
+}
+
+/* Sur le fond teinté de la tuile choisie, le gris tertiaire tombe à 4,35:1 : le secondaire. */
+.tile[aria-pressed="true"] .res {
+  color: var(--text-2);
 }
 
 /* La barre des tâches vit sur l'écran principal : on la dessine. */
@@ -1571,7 +1579,8 @@ option::checkmark {
 
 /* Le caractère « | » descend sous la ligne de base, jusque sur le nom : un trait de la
    hauteur des chiffres à la place. Une bordure reste visible en contraste élevé. */
-.id-num span + span::before {
+.id-num span + span::before,
+.tile .num span + span::before {
   content: "";
   display: inline-block;
   height: 0.7em;
