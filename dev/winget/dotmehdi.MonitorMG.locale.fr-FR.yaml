@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.28.0.schema.json
 PackageIdentifier: dotmehdi.MonitorMG
-PackageVersion: 2.3.2
+PackageVersion: 2.4.0
 PackageLocale: fr-FR
 Publisher: MonitorMG
 PublisherUrl: https://github.com/dotmehdi/MonitorMG
@@ -17,12 +17,16 @@ Description: >-
   de vos écrans (contraste, volume, entrée, préréglage couleur, alimentation)
   depuis un panneau ouvert d'un clic sur l'icône de notification. Enregistrez
   des profils d'affichage et rappelez-les en un clic, depuis la zone de
-  notification, un raccourci clavier ou une icône sur le bureau.
+  notification, un raccourci clavier ou une icône sur le bureau. Réglez aussi
+  l'éclairage nocturne, l'extinction de l'écran, la mise en veille et
+  l'économiseur d'écran de Windows : ce sont les réglages de Windows eux-mêmes.
 Tags:
   - ddc-ci
   - luminosité
   - multi-écrans
   - écran
-ReleaseNotesUrl: https://github.com/dotmehdi/MonitorMG/releases/tag/v2.3.2
+  - éclairage-nocturne
+  - économiseur-d-écran
+ReleaseNotesUrl: https://github.com/dotmehdi/MonitorMG/releases/tag/v2.4.0
 ManifestType: locale
 ManifestVersion: 1.28.0

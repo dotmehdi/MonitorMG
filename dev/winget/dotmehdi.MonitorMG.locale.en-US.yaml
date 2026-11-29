@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: dotmehdi.MonitorMG
-PackageVersion: 2.3.2
+PackageVersion: 2.4.0
 PackageLocale: en-US
 Publisher: MonitorMG
 PublisherUrl: https://github.com/dotmehdi/MonitorMG
@@ -17,6 +17,8 @@ Description: >-
   controls (contrast, volume, input, color preset, power) from a panel that
   opens with one click on the tray icon. Save display profiles and recall them
   in one click, from the system tray, a keyboard shortcut or a desktop icon.
+  Also set Windows' night light, screen and sleep timeouts, and screen saver:
+  these are the Windows settings themselves.
 Moniker: monitormg
 Tags:
   - brightness
@@ -24,7 +26,9 @@ Tags:
   - display
   - monitor
   - multi-monitor
+  - night-light
   - screen
-ReleaseNotesUrl: https://github.com/dotmehdi/MonitorMG/releases/tag/v2.3.2
+  - screensaver
+ReleaseNotesUrl: https://github.com/dotmehdi/MonitorMG/releases/tag/v2.4.0
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0
