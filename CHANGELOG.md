@@ -11,6 +11,7 @@
 - Pages de réglages : les boutons de l'en-tête finissent au bord droit des rangées, et non plus à celui de la fenêtre.
 - Activité : en anglais, l'heure sur 12 heures (« 10:42 PM ») ne passe plus sur deux lignes. Le bouton « Annuler » garde un libellé court ; ce qu'il annule s'affiche au survol.
 - Identification : coins arrondis comme ceux des fenêtres de Windows 11.
+- DDC/CI, Éclairage nocturne, Alimentation, Économiseur d'écran : le texte d'introduction tient en une phrase courte, au lieu de la même explication répétée sur trois pages.
 
 ### Projet
 

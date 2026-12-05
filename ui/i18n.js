@@ -219,8 +219,8 @@ const EN = {
   "Éclairage nocturne": "Night light",
   "Ouvrir la page Écran des paramètres de Windows": "Open the Display page of Windows Settings",
   "Paramètres de Windows": "Windows Settings",
-  "L'éclairage nocturne de Windows lui-même, sans filtre ajouté : ce que vous réglez ici est ce que montre la page Écran des paramètres de Windows, et inversement.":
-    "Windows' own night light, with no added filter: what you set here is what the Display page of Windows Settings shows, and the other way round.",
+  "L'éclairage nocturne de Windows lui-même, sans filtre ajouté.":
+    "Windows' own night light, with no added filter.",
   "Basculer l'éclairage nocturne": "Toggle night light",
   "L'allume ou l'éteint, comme le bouton des paramètres de Windows": "Turns it on or off, like the button in Windows Settings",
   "basculer l'éclairage nocturne": "toggle night light",
@@ -253,8 +253,8 @@ const EN = {
   "Intensité de l'éclairage nocturne": "Night light strength",
   Alimentation: "Power",
   "Ouvrir la page Alimentation des paramètres de Windows": "Open the Power page of Windows Settings",
-  "Les réglages de Windows eux-mêmes, ceux du mode d'alimentation actif : ce que vous réglez ici est ce que montrent les paramètres de Windows, et inversement.":
-    "Windows' own settings, those of the active power plan: what you set here is what Windows Settings shows, and the other way round.",
+  "Les réglages de Windows pour le mode d'alimentation actif.":
+    "Windows' own settings for the active power plan.",
   Jamais: "Never",
   "1 heure": "1 hour",
   "{0} heures": "{0} hours",
@@ -286,8 +286,8 @@ const EN = {
   Aperçu: "Preview",
   "Lancer l'économiseur choisi, en plein écran : bougez la souris pour en sortir": "Start the chosen screen saver, full screen: move the mouse to leave it",
   "Ouvrir la fenêtre Économiseur d'écran de Windows": "Open the Windows Screen Saver window",
-  "L'économiseur d'écran de Windows lui-même : ce que vous réglez ici est ce que montre sa fenêtre dans Windows. Aux économiseurs de Windows s'ajoutent ceux de MonitorMG et ceux que vous apportez.":
-    "Windows' own screen saver: what you set here is what its window in Windows shows. Next to the Windows screen savers come MonitorMG's and the ones you bring.",
+  "L'économiseur d'écran de Windows. La bibliothèque y ajoute ceux de MonitorMG et les vôtres.":
+    "Windows' own screen saver. The library adds MonitorMG's and your own.",
   "Par {0}": "By {0}",
   "Auteur non précisé : ajoutez-le avec Modifier": "No author given: add one with Edit",
   "Aperçu de {0}": "Preview {0}",
@@ -426,8 +426,8 @@ const EN = {
   "Appuyez sur la combinaison qui basculera l'entrée de {0}, où que vous soyez.": "Press the combination that will switch the input of {0}, wherever you are.",
   "Basculer l'entrée de {0}, partout dans Windows": "Switch the input of {0}, anywhere in Windows",
   // DDC/CI et panneau de la zone de notification
-  "Choisissez les réglages de chaque écran affichés dans le panneau, ouvert d'un clic sur l'icône de la zone de notification. Un double clic ouvre cette fenêtre.":
-    "Choose which controls of each display appear in the panel that opens when you click the system tray icon. Double-click the icon to open this window.",
+  "Les réglages matériels de chaque écran, et ce qu'en montre le panneau de la zone de notification.":
+    "Each display's hardware settings, and which ones the system tray panel shows.",
   "Relire les commandes annoncées par chaque écran": "Read again the controls each display reports",
   Extinction: "Turning off",
   "Bouton du panneau, menu de notification et raccourci clavier": "Panel button, tray menu and keyboard shortcut",
