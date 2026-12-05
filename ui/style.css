@@ -18,6 +18,8 @@
   --r-sm: 4px;
   --r: 6px;
   --r-lg: 8px;
+  /* Largeur des pages réglées par des rangées, en-tête compris */
+  --page-w: 760px;
 
   /* Seule échelle de superposition hors couche haute (popover, dialog) */
   --z-drag: 2;
@@ -574,7 +576,12 @@ kbd {
 }
 
 .page-body > * {
-  max-width: 760px;
+  max-width: var(--page-w);
+}
+
+/* Les boutons de l'en-tête finissent au bord droit des rangées, pas à celui de la fenêtre. */
+.view-page > .toolbar {
+  max-width: calc(var(--page-w) + 2 * var(--s6));
 }
 
 .group-title {
@@ -693,11 +700,17 @@ kbd {
   padding: var(--s2) var(--s4);
 }
 
+/* « 10:42 PM » : l'heure anglaise sur 12 heures est plus large. */
+:lang(en) .event {
+  grid-template-columns: 60px 20px minmax(0, 1fr) auto;
+}
+
 .event + .event {
   border-top: 1px solid var(--stroke);
 }
 
 .event time {
+  white-space: nowrap;
   font-size: 12px;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
@@ -1561,7 +1574,7 @@ option::checkmark {
   height: 100%;
   align-content: center;
   padding: var(--s4);
-  border-radius: 12px;
+  border-radius: var(--r-lg);
   background: var(--flyout);
   border: 1px solid var(--stroke-2);
   text-align: center;
@@ -1684,13 +1697,6 @@ option::checkmark {
     width: 100%;
     opacity: 0.6;
   }
-}
-
-#undo-label {
-  max-width: 360px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* ------------------------------------------------------------ panneau de la zone de notification */

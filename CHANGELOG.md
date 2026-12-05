@@ -6,6 +6,12 @@
 
 - **Rapport de diagnostic** (Paramètres, Données) : « Copier » met dans le presse-papiers la version, Windows, les cartes graphiques, chaque écran (modèle, branchement, mode, échelle, HDR, luminosité et la voie qui la règle) et les 40 dernières entrées du journal, sans numéro de série ni chemin de fichier. « Signaler un problème » ouvre le formulaire de signalement sur GitHub.
 
+### Corrections
+
+- Pages de réglages : les boutons de l'en-tête finissent au bord droit des rangées, et non plus à celui de la fenêtre.
+- Activité : en anglais, l'heure sur 12 heures (« 10:42 PM ») ne passe plus sur deux lignes. Le bouton « Annuler » garde un libellé court ; ce qu'il annule s'affiche au survol.
+- Identification : coins arrondis comme ceux des fenêtres de Windows 11.
+
 ### Projet
 
 - Formulaires de signalement sur GitHub (problème, idée), en français et en anglais, qui demandent le rapport de diagnostic.

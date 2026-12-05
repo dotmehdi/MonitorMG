@@ -27,7 +27,8 @@ function dayLabel(ms) {
 function renderActivity() {
   const box = $("#activity-list");
   $("#undo-btn").disabled = !S?.undo;
-  $("#undo-label").textContent = S?.undo ? t("Annuler : {0}", S.undo) : t("Annuler");
+  // Libellé court ; ce qui sera annulé s'affiche au survol.
+  $("#undo-btn").title = S?.undo ? `${t("Annuler : {0}", S.undo)} (Ctrl+Z)` : t("Annuler la dernière modification (Ctrl+Z)");
   const items = (ACT ?? []).filter((a) => a.level !== "info");
   if (!items.length) {
     box.replaceChildren(el("p", { class: "page-empty", text: t("Aucune activité pour l'instant. Chaque changement d'affichage apparaîtra ici, d'où qu'il vienne.") }));
