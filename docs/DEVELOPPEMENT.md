@@ -24,8 +24,8 @@ Rust + [Tauri 2](https://tauri.app). L'interface est en HTML, CSS et JavaScript,
 | `src/store.rs` | Profils et réglages (`config.json`, réparés à la lecture), préférences DDC/CI par écran (`Screen`, `Feature`) et du panneau (`Panel`, `OffMode`, `PowerSignal`), mode portable, raccourcis bureau, couleur d'accent. |
 | `src/journal.rs` | Journal d'activité : une ligne JSON par événement (`Level`), écrite en un seul appel, fichier tournant à 512 Ko. Il nourrit la vue Activité et sert au diagnostic. |
 | `ui/` | Interface : `index.html`, `app.js`, `style.css`, `i18n.js` (traduction anglaise), `savers.js` (les économiseurs de MonitorMG, partagés par l'aperçu de la page et `saver.html`, la page plein écran), `report.js` (le rapport de diagnostic, composé depuis l'état de la fenêtre, la commande `diagnostic` et le journal), `common.js` (outils partagés : `el`, envoi `latest`, aimantation `snap`), `vcp.js` (noms MCCS des codes et valeurs), le panneau de la zone de notification (`flyout.html`, `flyout.js`), plus les fenêtres de confirmation et d'identification. |
-| `tests/` | Tests des fonctions pures de l'interface (`node --test`). |
-| `.github/workflows/ci.yml` | Intégration continue : Clippy, tests Rust, tests de l'interface. |
+| `tests/` | Tests de l'interface (`node --test`) : fonctions pures (`ui.test.mjs`), traductions et typographie (`i18n.test.mjs`), et chaque page dans Edge sans fenêtre (`pages.test.mjs`, voir « Tests des pages »). |
+| `.github/workflows/ci.yml` | Intégration continue : Clippy, tests Rust, tests de l'interface et des pages. |
 | `capabilities/` | Permissions par fenêtre : la fenêtre principale appelle les commandes de l'application, le panneau celles qu'il affiche, la confirmation une seule, l'identification aucune. |
 | `windows/hooks.nsh` | Désinstallation : retire le lancement avec Windows et, sur demande, les données. |
 
@@ -116,8 +116,9 @@ cargo test                     # 66 tests ; le test réel lit la config et les �
 cargo test -- --ignored        # test réel de la luminosité, écran par écran (modifie puis rétablit)
 cargo clippy --all-targets     # aucun avertissement attendu, lints de verrous compris
 cargo audit                    # vulnérabilités connues des dépendances
-npm ci && npm run test:ui      # tests de l'interface (node --test)
-node dev/serve.js ui 4517      # aperçu de l'interface dans un navigateur, avec un faux backend (dev/mock.js) ; ?s=dock, desk ou clone pour les écrans, &empty=1 sans profil, &lang=en pour l'anglais, &update=2.3.0&step=ready pour une mise à jour, &portable=1
+npm ci && npm run test:ui      # fonctions de l'interface, traductions, typographie (node --test)
+npm run test:pages             # chaque page dans Edge sans fenêtre : console, axe-core, débordements (environ 45 s)
+node dev/serve.js ui 4517      # aperçu de l'interface dans un navigateur, avec un faux backend (dev/mock.js) ; ?s=dock, desk ou clone pour les écrans, &empty=1 sans profil, &lang=en pour l'anglais, &update=2.3.0&step=ready pour une mise à jour, &portable=1, &fast=1 pour des réponses sans délai simulé
 node dev/captures.js           # captures d'écran du README (docs/screenshots/) depuis cet aperçu ; nécessite Playwright et les polices Segoe
 node scripts/release.mjs       # installateur, édition portable et SHA256SUMS.txt dans dist/, avec la version de Tauri CLI figée par package-lock.json
 ```
@@ -125,7 +126,7 @@ node scripts/release.mjs       # installateur, édition portable et SHA256SUMS.t
 ## Publier une version
 
 1. Mettre à jour `version` dans `Cargo.toml` et `tauri.conf.json`, et compléter `CHANGELOG.md`.
-2. `cargo test`, `cargo clippy --all-targets`, `cargo audit`, `npm run test:ui` (l'intégration continue les lance aussi à chaque envoi).
+2. `cargo test`, `cargo clippy --all-targets`, `cargo audit`, `npm run test:ui`, `npm run test:pages` (l'intégration continue les lance aussi à chaque envoi).
 3. `node scripts/release.mjs`, puis tester l'installateur sur une session propre : installation, lancement avec Windows, mise à jour par-dessus la version précédente, désinstallation.
 4. Pousser le tag `vX.Y.Z`, ou, sans terminal, lancer le workflow `release` depuis l'onglet Actions sur `main` avec la case « release » cochée : il pose lui-même le tag de la version. Le workflow construit `dist/` sur un runner Windows, fait signer les exécutables si la signature est configurée ([SIGNATURE.md](SIGNATURE.md)), et crée la release en brouillon avec les trois fichiers et ses notes, tirées de `CHANGELOG.md` depuis cette version jusqu'à la dernière publiée. Lancé sans la case, il ne produit qu'un build de test, en artefact.
 5. Relire le brouillon et publier : depuis la page de la release, ou depuis l'onglet Actions avec le workflow `publish` (son tag, par exemple `v2.2.1`). (Sans CI : `node scripts/release.mjs` et publier les trois fichiers de `dist/` à la main.)
@@ -133,6 +134,12 @@ node scripts/release.mjs       # installateur, édition portable et SHA256SUMS.t
 ### Signature
 
 Voir [SIGNATURE.md](SIGNATURE.md) : options de signature (SignPath Foundation, Certum), intégration dans le workflow de release, et winget en complément. Le workflow `.github/workflows/release.yml` fait signer les exécutables par SignPath dès que le dépôt est configuré (secret `SIGNPATH_API_TOKEN`, variables `SIGNPATH_*`) ; sans configuration, il produit une release non signée.
+
+### Tests des pages
+
+`tests/pages.test.mjs` lance l'aperçu (`dev/serve.js`, faux backend `dev/mock.js` en `fast=1`) et Edge sans fenêtre (Chrome à défaut, ou `MONITORMG_BROWSER`), piloté par le protocole DevTools avec le WebSocket de Node : aucune bibliothèque de pilotage. Il ouvre la fenêtre principale dans chaque scénario d'écrans (`dock`, `desk`, `clone`), en français et en anglais, en clair et en sombre, à sa taille minimale (900 × 620), puis à sa taille par défaut et dans les états particuliers (sans profil, mise à jour, édition portable, éclairage nocturne jamais réglé, économiseur absent ou imposé, PC de bureau, sans veille) ; puis le panneau, la confirmation, l'identification et l'économiseur plein écran. Pour chaque vue : aucune erreur ni avertissement de console (ressource introuvable comprise), aucune violation d'axe-core (règles `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa`, `best-practice`, celles des audits), aucune rangée ni bouton qui déborde. L'identification et l'économiseur, qui ne se parcourent pas, sont dispensés des règles de repère principal et de titre.
+
+axe-core est la seule dépendance de développement ajoutée pour ces tests : c'est le moteur des audits d'accessibilité (version 4.14.1, figée par `package-lock.json`), sans dépendance propre, jamais livré avec l'application.
 
 ## Conventions
 

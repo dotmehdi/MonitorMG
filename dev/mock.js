@@ -132,7 +132,8 @@
   for (const m of state.monitors) state.screens[m.key] ??= screen({});
   state.auto_vcp = Object.fromEntries(Object.keys(state.screens).map((k) => [k, 0x10]));
   if (q.get("empty")) state.profiles = [];
-  const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+  // ?fast=1 : réponses sans délai simulé, pour les tests des pages (tests/pages.test.mjs).
+  const delay = (ms) => new Promise((r) => setTimeout(r, q.get("fast") === "1" ? 0 : ms));
   window.__emit = (name, payload) => window.__events?.[name]?.({ payload });
   window.__TAURI__ = {
     core: {

@@ -9,6 +9,8 @@
 ### Projet
 
 - Formulaires de signalement sur GitHub (problème, idée), en français et en anglais, qui demandent le rapport de diagnostic.
+- Tests des pages dans l'intégration continue : chaque vue de la fenêtre, le panneau et les autres fenêtres, dans Edge sans fenêtre, en français et en anglais, en clair et en sombre (erreurs de console, accessibilité par axe-core, débordements). Les traductions et la typographie sont aussi vérifiées à chaque envoi.
+- Six traductions anglaises en double retirées ; « Éteindre l'écran » en avait deux différentes, celle qui s'affichait (« Turn display off ») est gardée.
 
 ## 2.4.0
 
