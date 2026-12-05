@@ -8,7 +8,11 @@ import vm from "node:vm";
 
 const UI = new URL("../ui/", import.meta.url);
 const read = (f) => readFileSync(new URL(f, UI), "utf8");
-const files = (ext) => readdirSync(UI).filter((f) => f.endsWith(ext) && f !== "axe.min.js");
+// Avec les vues de la fenêtre principale (ui/app/).
+const files = (ext) =>
+  readdirSync(UI, { recursive: true })
+    .map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => f.endsWith(ext) && f !== "axe.min.js");
 
 /** Identiques dans les deux langues : noms propres, sigles, mots communs au français et à l'anglais. */
 const SAME = new Set(["MonitorMG", "DDC/CI", "Portrait", "Orientation", "Identification", "Sections", "Projection", "Volume", "Gamma", "Saturation", "Composite 1", "Composite 2"]);

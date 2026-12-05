@@ -29,7 +29,7 @@ jobs:
         run: |
           npm ci --no-audit --no-fund
           npm run test:ui
-          foreach ($f in Get-ChildItem ui/*.js, dev/*.js) { node --check $f.FullName; if ($LASTEXITCODE) { exit 1 } }
+          foreach ($f in Get-ChildItem ui/*.js, ui/app/*.js, dev/*.js) { node --check $f.FullName; if ($LASTEXITCODE) { exit 1 } }
       - name: Pages de l'interface (Edge sans fenêtre, axe-core)
         # Chaque vue sur l'aperçu de développement : erreurs de console, accessibilité, débordements.
         run: npm run test:pages
