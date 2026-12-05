@@ -1,0 +1,50 @@
+name: Problème / Bug
+description: Quelque chose ne marche pas comme prévu. / Something doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Merci de prendre le temps de signaler ce problème. La vue **Activité** de MonitorMG dit souvent ce qui s'est passé et pourquoi.
+        Thanks for reporting this. MonitorMG's **Activity** view often says what happened and why.
+
+        Vous pouvez écrire en français ou en anglais. / You can write in French or English.
+  - type: textarea
+    id: probleme
+    attributes:
+      label: Ce qui se passe / What happens
+      description: Ce que vous avez fait, ce que MonitorMG a fait, et ce que vous attendiez. / What you did, what MonitorMG did, and what you expected.
+    validations:
+      required: true
+  - type: textarea
+    id: etapes
+    attributes:
+      label: Pour le reproduire / Steps to reproduce
+      placeholder: |
+        1. Brancher le dock / Plug in the dock
+        2. Appliquer le profil « Bureau » / Apply the "Office" profile
+        3. …
+  - type: textarea
+    id: rapport
+    attributes:
+      label: Rapport de diagnostic / Diagnostic report
+      description: |
+        Dans MonitorMG : Paramètres, Données, Rapport de diagnostic, **Copier**, puis collez-le ici. Il contient la version, Windows, les cartes graphiques, les écrans et les dernières lignes du journal, sans numéro de série ni chemin de fichier.
+        In MonitorMG: Settings, Data, Diagnostic report, **Copy**, then paste it here. It holds the version, Windows, graphics cards, displays and the latest log lines, with no serial number or file path.
+        Version plus ancienne / Older version: `MonitorMG.exe --json`, plus your Windows version and graphics card.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: branchements
+    attributes:
+      label: Branchements / Connections
+      description: Comment les écrans sont reliés au PC (câble, adaptateur, dock, KVM). / How the displays connect to the PC (cable, adapter, dock, KVM).
+      placeholder: AORUS FO32U2 et BenQ EW3270U derrière un dock USB4 / behind a USB4 dock
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Édition / Edition
+      options:
+        - Installateur / Installer
+        - Portable

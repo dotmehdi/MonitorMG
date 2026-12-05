@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Dépannage
+    url: https://github.com/dotmehdi/MonitorMG#d%C3%A9pannage
+    about: Les problèmes courants et leur solution.
+  - name: Troubleshooting
+    url: https://github.com/dotmehdi/MonitorMG/blob/main/README.en.md#troubleshooting
+    about: Common problems and how to fix them.
