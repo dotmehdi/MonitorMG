@@ -9,7 +9,7 @@ function page(lang = "fr") {
   // Le strict nécessaire du DOM pour que i18n.js parcoure une page vide.
   const document = { documentElement: {}, title: "", body: {}, createTreeWalker: () => ({ nextNode: () => null }), querySelectorAll: () => [] };
   const ctx = vm.createContext({ window: { LANG: lang }, document, NodeFilter: { SHOW_TEXT: 4 }, navigator: { language: "fr-FR" }, console });
-  for (const f of ["i18n.js", "common.js", "vcp.js"]) vm.runInContext(readFileSync(new URL(`../ui/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
+  for (const f of ["i18n.js", "common.js", "vcp.js", "report.js"]) vm.runInContext(readFileSync(new URL(`../ui/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
   return (expr) => vm.runInContext(expr, ctx);
 }
 
@@ -60,6 +60,40 @@ test("noms des valeurs DDC/CI", () => {
 test("traductions : texte français par défaut, arguments remplacés", () => {
   assert.equal(page("en")('t("Luminosité de {0}", "BenQ")'), "BenQ brightness");
   assert.equal(page("fr")('t("Luminosité de {0}", "BenQ")'), "Luminosité de BenQ");
+});
+
+test("rapport de diagnostic : écrans, voie de la luminosité, journal, sans numéro de série", () => {
+  const view = {
+    version: "2.4.0",
+    portable: true,
+    monitors: [
+      { key: "a", name: "AORUS FO32U2", connector: "DisplayPort", active: true, primary: true, w: 3840, h: 2160, hz: 200, rotation: 0, scale: { current: 200 }, hdr: true, brightness: 60, soft: false, internal: false },
+      { key: "b", name: "BenQ EW3270U", connector: "DisplayPort", active: false, primary: false },
+      { key: "c", name: "HP E24", connector: "HDMI", active: true, w: 1920, h: 1080, hz: 60, rotation: 90, brightness: 40, soft: true, internal: false },
+    ],
+    screens: { a: { caps: { 16: [], 18: [] }, blocked: false, vcp: null }, c: { blocked: true } },
+    auto_vcp: { a: 0x10 },
+    profiles: [{ auto: true, triggers: { at: null, power: null, exe: "" } }, { auto: false, triggers: { at: 450, power: null, exe: "" } }],
+    schedule: { on: false },
+    updates: true,
+    night: { on: true, strength: 47 },
+  };
+  const facts = { windows: "Windows 25H2 (26200)", adapters: ["AMD Radeon 780M Graphics"], models: { a: "GBT3214" } };
+  const at = new Date(2026, 11, 5, 9, 5).getTime();
+  const entries = [{ at, level: "error", source: "Panneau", text: "BenQ : pas de réponse" }, { at: at - 60000, level: "info", source: "Système", text: "Démarré" }];
+  const fr = page("fr")("diagnosticReport")(view, facts, entries);
+  assert.match(fr, /^MonitorMG 2\.4\.0, édition portable\n/);
+  assert.match(fr, /1\. AORUS FO32U2 \(GBT3214\), DisplayPort, principal : 3840 × 2160, 200 Hz, échelle 200 %, HDR activé, luminosité 60 % par DDC\/CI \(code 0x10, 2 codes annoncés\)/);
+  assert.match(fr, /2\. BenQ EW3270U, DisplayPort : désactivé/);
+  assert.match(fr, /3\. HP E24, HDMI : 1920 × 1080, 60 Hz, rotation 90°, luminosité logicielle 40 % \(DDC\/CI bloqué\)/);
+  assert.match(fr, /Profils : 2 \(automatiques : 1, avec déclencheurs : 1\)/);
+  // Journal dans l'ordre chronologique, à l'heure locale.
+  assert.match(fr, /2026-12-05 09:04 · Info · Système · Démarré\n2026-12-05 09:05 · Échec · Panneau · BenQ : pas de réponse$/);
+  const en = page("en")("diagnosticReport")(view, facts, []);
+  assert.match(en, /English interface/);
+  assert.match(en, /1\. AORUS FO32U2 \(GBT3214\), DisplayPort, main: 3840 × 2160, 200 Hz, scale 200%/);
+  assert.match(en, /HDR on, brightness 60% via DDC\/CI/);
+  assert.match(en, /Log empty$/);
 });
 
 test("heures des étapes : minutes depuis minuit <-> HH:MM", () => {

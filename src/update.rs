@@ -27,7 +27,9 @@ const SITE: &str = match option_env!("MONITORMG_UPDATES") {
 };
 const REPO: &str = "dotmehdi/MonitorMG";
 /// Page de la dernière version, ouverte dans le navigateur à la demande.
-const RELEASES: PCWSTR = w!("https://github.com/dotmehdi/MonitorMG/releases/latest");
+pub(crate) const RELEASES: PCWSTR = w!("https://github.com/dotmehdi/MonitorMG/releases/latest");
+/// Nouveau signalement : le choix entre problème et suggestion.
+pub(crate) const ISSUES: PCWSTR = w!("https://github.com/dotmehdi/MonitorMG/issues/new/choose");
 const DAY: Duration = Duration::from_secs(24 * 3600);
 /// Réveil du fil des vérifications quotidiennes.
 const HOUR: Duration = Duration::from_secs(3600);
@@ -391,9 +393,9 @@ fn due(last: Option<SystemTime>, now: SystemTime) -> bool {
     last.is_none_or(|l| now.duration_since(l).map_or(true, |d| d >= DAY))
 }
 
-/// Ouvre la page de la dernière version dans le navigateur.
-pub(crate) fn open_releases() -> Res<()> {
-    let r = unsafe { ShellExecuteW(None, w!("open"), RELEASES, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
+/// Ouvre une page du projet (`RELEASES`, `ISSUES`) dans le navigateur.
+pub(crate) fn open_page(page: PCWSTR) -> Res<()> {
+    let r = unsafe { ShellExecuteW(None, w!("open"), page, PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL) };
     // ShellExecute renvoie une valeur supérieure à 32 quand il réussit.
     if r.0 as usize > 32 {
         Ok(())

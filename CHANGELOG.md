@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## Non publié
+
+### Nouveautés
+
+- **Rapport de diagnostic** (Paramètres, Données) : « Copier » met dans le presse-papiers la version, Windows, les cartes graphiques, chaque écran (modèle, branchement, mode, échelle, HDR, luminosité et la voie qui la règle) et les 40 dernières entrées du journal, sans numéro de série ni chemin de fichier. « Signaler un problème » ouvre le formulaire de signalement sur GitHub.
+
+### Projet
+
+- Formulaires de signalement sur GitHub (problème, idée), en français et en anglais, qui demandent le rapport de diagnostic.
+
 ## 2.4.0
 
 MonitorMG reprend trois autres pages des paramètres de Windows. Ce sont les réglages de Windows eux-mêmes, sans couche ajoutée : ce qui se règle dans MonitorMG se retrouve dans Windows, et inversement.

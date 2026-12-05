@@ -141,6 +141,8 @@
         await delay({ state: 30, set_brightness: 50, ddc_set: 50, ddc_values: 150, flyout_fit: 0, ddc_caps: 1500 }[cmd] ?? 400); // DDC/CI : ~50 ms par écriture
         if (cmd === "state") return structuredClone(state);
         if (cmd === "activity") return structuredClone(log);
+        if (cmd === "diagnostic")
+          return { windows: "Windows 25H2 (26200)", adapters: ["AMD Radeon 780M Graphics"], models: Object.fromEntries(state.monitors.map((m, i) => [m.key, ["GBT3214", "BNQ7950", "HPN3B03", "HPN3B03"][i] ?? "GSM5B7F"])) };
         if (cmd === "undo") {
           const e = { at: Date.now(), level: "ok", source: win, text: L(`Annulé : ${state.undo}`, `Undone: ${state.undo}`), undo: true };
           log.unshift(e);

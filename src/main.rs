@@ -478,6 +478,23 @@ async fn activity() -> Vec<journal::Entry> {
     journal::recent(300)
 }
 
+/// Ce que l'interface ne sait pas, pour composer le rapport de diagnostic.
+#[derive(Serialize)]
+struct Diagnostic {
+    /// « Windows 25H2 (26200) ».
+    windows: String,
+    adapters: Vec<String>,
+    /// Modèle de chaque écran branché (identifiant PnP de son EDID, « GBT3214 »), par clé
+    /// de connecteur. Jamais son numéro de série.
+    models: BTreeMap<String, String>,
+}
+
+#[tauri::command]
+async fn diagnostic() -> Diagnostic {
+    let models = display::seen().unwrap_or_default().into_iter().filter(|s| !s.model.is_empty()).map(|s| (s.key, s.model)).collect();
+    Diagnostic { windows: store::windows_version(), adapters: display::adapters(), models }
+}
+
 #[tauri::command]
 async fn open_data_dir() -> Res<()> {
     let dir = store::data_dir();
@@ -908,7 +925,12 @@ async fn set_advanced(app: AppHandle, advanced: store::Advanced) -> Res<()> {
 
 #[tauri::command]
 async fn open_releases() -> Res<()> {
-    update::open_releases()
+    update::open_page(update::RELEASES)
+}
+
+#[tauri::command]
+async fn open_issues() -> Res<()> {
+    update::open_page(update::ISSUES)
 }
 
 /// Raccourci qui bascule l'entrée d'un écran entre ses deux entrées choisies.
@@ -1504,6 +1526,7 @@ fn main() {
             set_topology,
             undo,
             activity,
+            diagnostic,
             open_data_dir,
             identify_cmd,
             confirm,
@@ -1522,6 +1545,7 @@ fn main() {
             set_updates,
             check_update,
             open_releases,
+            open_issues,
             download_update,
             install_update,
             set_auto_update,

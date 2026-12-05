@@ -5,6 +5,7 @@
   "permissions": [
     "core:event:default",
     "allow-activity",
+    "allow-diagnostic",
     "allow-identify-cmd",
     "allow-open-data-dir",
     "allow-profile-apply",
@@ -15,6 +16,7 @@
     "allow-set-updates",
     "allow-check-update",
     "allow-open-releases",
+    "allow-open-issues",
     "allow-download-update",
     "allow-install-update",
     "allow-set-auto-update",

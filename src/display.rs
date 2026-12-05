@@ -654,6 +654,24 @@ pub fn seen() -> Res<Vec<Seen>> {
         .collect())
 }
 
+/// Noms des cartes graphiques (« AMD Radeon 780M Graphics »), sans doublon, pour le
+/// rapport de diagnostic. Les pilotes de recopie d'écran (bureau à distance…) sont écartés.
+pub fn adapters() -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for i in 0.. {
+        let mut d = DISPLAY_DEVICEW { cb: size_of::<DISPLAY_DEVICEW>() as u32, ..Default::default() };
+        if !unsafe { EnumDisplayDevicesW(PCWSTR::null(), i, &mut d, 0) }.as_bool() {
+            break;
+        }
+        // Certains pilotes finissent le nom par une espace (« AMD Radeon 780M Graphics »).
+        let name = wstr(&d.DeviceString).trim().to_string();
+        if !d.StateFlags.contains(DISPLAY_DEVICE_MIRRORING_DRIVER) && !name.is_empty() && !out.contains(&name) {
+            out.push(name);
+        }
+    }
+    out
+}
+
 /// EDID d'un écran, que Windows garde sous son instance PnP :
 /// `\\?\DISPLAY#GBT3214#5&9d93ce2&1&UID274#{…}` → `Enum\DISPLAY\GBT3214\5&9d93ce2&1&UID274`.
 fn edid(path: &str) -> Vec<u8> {

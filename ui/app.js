@@ -1127,6 +1127,17 @@ function onActivity(a) {
 
 // ------------------------------------------------------------ paramètres
 
+/** Copie le rapport de diagnostic (ui/report.js) : l'état affiché, ce que seul le backend sait, le journal. */
+async function copyReport() {
+  try {
+    const [facts, entries] = await Promise.all([invoke("diagnostic"), invoke("activity")]);
+    await navigator.clipboard.writeText(diagnosticReport(S, facts, entries));
+    toast(t("Rapport copié : collez-le dans votre signalement"));
+  } catch {
+    toast(t("Impossible de copier le rapport"), "error");
+  }
+}
+
 const TRAY_ICONS = [
   ["ecrans", "Écrans"],
   ["moniteur", "Moniteur"],
@@ -2061,6 +2072,8 @@ $("#add-profile-empty").addEventListener("click", saveProfile);
 $("#identify").addEventListener("click", () => run("identify_cmd"));
 $("#undo-btn").addEventListener("click", () => run("undo"));
 $("#open-data").addEventListener("click", () => run("open_data_dir"));
+$("#copy-report").addEventListener("click", copyReport);
+$("#open-issues").addEventListener("click", () => run("open_issues"));
 $("#off-hotkey").addEventListener("click", () => hotkeyAction("@off"));
 $("#up-hotkey").addEventListener("click", () => hotkeyAction("@up"));
 $("#down-hotkey").addEventListener("click", () => hotkeyAction("@down"));
