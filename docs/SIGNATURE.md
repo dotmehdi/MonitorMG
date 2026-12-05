@@ -22,6 +22,12 @@ Les exécutables publiés ne sont pas signés. Conséquences :
 - l'éditeur affiché par Windows sera « SignPath Foundation », pas votre nom — c'est le principe de leur certificat mutualisé ;
 - la fondation vérifie la réputation du projet avant d'accepter : un refus est possible pour un projet encore peu visible ; dans ce cas, re-candidater plus tard ou passer à l'option Certum ci-dessous.
 
+### Où en est la candidature
+
+Première candidature le 5 décembre 2026, refusée le jour même : le projet, public depuis un mois, n'avait pas encore assez de signes publics (étoiles, forks, contributeurs, articles, discussions sur Reddit ou YouTube, activité suivie). Ce n'est pas un jugement sur le logiciel ; la fondation invite à recandidater une fois le projet plus connu, et propose aussi son abonnement payant. Décision : attendre et recandidater, sans certificat payant pour l'instant. Une signature n'effacerait de toute façon pas tout de suite l'avertissement SmartScreen (voir plus haut) : elle vaut surtout quand les téléchargements suivent.
+
+Avant de recandidater : la soumission winget acceptée, le projet présenté sur un ou deux forums, quelques étoiles. Le formulaire est rempli en anglais ; garder pour la « réputation » des faits vérifiables (releases, téléchargements, winget), sans les clonages du dépôt, qui viennent surtout de l'intégration continue.
+
 ### Étapes (à faire par un humain, dans l'ordre)
 
 1. Activer la MFA sur le compte GitHub.
