@@ -5,6 +5,7 @@
 ### Nouveautés
 
 - **Rapport de diagnostic** (Paramètres, Données) : « Copier » met dans le presse-papiers la version, Windows, les cartes graphiques, chaque écran (modèle, branchement, mode, échelle, HDR, luminosité et la voie qui la règle) et les 40 dernières entrées du journal, sans numéro de série ni chemin de fichier. « Signaler un problème » ouvre le formulaire de signalement sur GitHub.
+- **DDC/CI, un écran à la fois** : un sélecteur en haut de la page choisit l'écran, le même que celui sélectionné dans Disposition. Les réglages du panneau sont rangés par famille (image, couleur, son, autres), chacune dans une seule carte, avec les options d'un réglage juste dessous. La section Extinction, commune à tous les écrans, n'est plus repoussée sous la liste de chacun.
 
 ### Corrections
 

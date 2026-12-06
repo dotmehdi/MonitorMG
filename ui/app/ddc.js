@@ -63,8 +63,20 @@ function renderDdc() {
   ddcStale = false;
   $("#off-mode").value = S.panel.off;
   $("#power-signal").value = String(S.panel.power);
-  const mons = S.monitors.filter((m) => m.active);
-  $("#ddc-screens").replaceChildren(...mons.flatMap(ddcScreen));
+  // Un écran à la fois : celui choisi ici ou dans Disposition (sel, partagé).
+  const mons = numbered().filter((m) => m.active);
+  const cur = mons.find((m) => m.key === sel) ?? mons[0];
+  const pick = $("#ddc-pick");
+  const focused = pick.contains(document.activeElement);
+  pick.hidden = mons.length < 2;
+  pick.replaceChildren(
+    ...mons.map((m) =>
+      el("label", {}, el("input", { type: "radio", name: "ddc-screen", checked: m === cur, onchange: () => (select(m.key), renderDdc()) }), el("span", {}, el("b", { text: m.n }), m.name)),
+    ),
+  );
+  // Les flèches changent d'écran : le focus suit le bouton choisi, reconstruit.
+  if (focused) pick.querySelector(":checked").focus();
+  $("#ddc-screens").replaceChildren(...(cur ? ddcScreen(cur) : []));
 }
 
 /** Deux champs « de … à … % » pour une plage. */
@@ -126,7 +138,8 @@ function ddcScreen(m) {
     );
   }
 
-  if (ext && !sc.blocked) rows.push(...inputToggleRows(m, sc, k, save));
+  const toggle = ext && !sc.blocked && inputToggleRows(m, sc, k, save);
+  if (toggle?.length) rows.push(el("div", { class: "row-group" }, ...toggle));
 
   const out = [el("h2", { class: "group-title" }, m.name, el("span", { class: "group-meta", text: m.connector })), el("div", { class: "stack" }, ...rows)];
   if (!ext || sc.blocked) return out;
@@ -148,10 +161,21 @@ function ddcScreen(m) {
   const brightness = sc.vcp ?? auto;
   const codes = new Set(Object.keys(sc.caps).map(Number).filter((c) => !VCP_SYSTEM.has(c) && c !== brightness));
   for (const f of sc.features) codes.add(f.code);
-  for (const code of [...codes].sort((a, b) => a - b)) feats.push(...featureRows(m, sc, code, save));
+  // Une carte par famille, un réglage par ligne, ses options en retrait dessous.
+  const groups = new Map([t("Image"), t("Couleur"), t("Son"), t("Autres")].map((g) => [g, []]));
+  for (const code of [...codes].sort((a, b) => a - b)) groups.get(familyOf(code)).push(...featureRows(m, sc, code, save));
+  for (const [name, list] of groups) if (list.length) feats.push(el("h3", { class: "sub-title", text: name }), el("div", { class: "row-group" }, ...list));
   feats.push(el("div", { class: "ddc-actions" }, el("button", { class: "btn", onclick: () => addCode(sc, save) }, icon(""), t("Ajouter un code VCP")), hasCaps(sc) && capsList(sc)));
-  out.push(el("h3", { class: "sub-title" }, t("Réglages dans le panneau")), el("div", { class: "stack" }, ...feats));
+  out.push(el("h2", { class: "group-title", text: t("Réglages dans le panneau") }), ...feats);
   return out;
+}
+
+/** Famille d'un réglage dans la page, d'après les codes MCCS. */
+function familyOf(code) {
+  if ([0x12, 0x13, 0x6b, 0x72, 0x86, 0x87, 0xdc].includes(code)) return t("Image");
+  if ([0x0c, 0x14, 0x16, 0x18, 0x1a, 0x6c, 0x6e, 0x70, 0x8a, 0x90].includes(code)) return t("Couleur");
+  if ([0x62, 0x8d].includes(code)) return t("Son");
+  return t("Autres");
 }
 
 /**
