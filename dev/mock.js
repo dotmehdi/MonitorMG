@@ -161,6 +161,8 @@
     };
     for (const m of state.monitors) state.screens[m.key] ??= screen({});
     state.auto_vcp = Object.fromEntries(Object.keys(state.screens).map((k) => [k, 0x10]));
+    // Les gains répondent, la netteté et le code du fabricant non.
+    Object.assign(ddc, { 0x16: 50, 0x18: 47, 0x1a: 53, 0xdc: 1, 0xcc: 3 });
     state.schedule.steps = [[0, 5], [5 * 60, 10], [6 * 60 + 30, 40], [8 * 60, 100], [12 * 60, 100], [17 * 60 + 45, 80], [20 * 60, 30], [23 * 60 + 59, 1]];
     state.undo = L(`Profil « ${big} » appliqué`, `Profile “${big}” applied`);
     log.unshift(
