@@ -44,6 +44,7 @@ function sliderRow({ id, label, icon, value, onChange }) {
   }, { passive: false });
   const set = (v) => {
     input.disabled = v == null;
+    row.classList.toggle("silent", v == null);
     if (v == null) {
       out.textContent = t("Sans réponse");
       row.style.setProperty("--v", 0);

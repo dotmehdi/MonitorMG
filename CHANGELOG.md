@@ -13,6 +13,9 @@
 - Activité : en anglais, l'heure sur 12 heures (« 10:42 PM ») ne passe plus sur deux lignes. Le bouton « Annuler » garde un libellé court ; ce qu'il annule s'affiche au survol.
 - Identification : coins arrondis comme ceux des fenêtres de Windows 11.
 - DDC/CI, Éclairage nocturne, Alimentation, Économiseur d'écran : le texte d'introduction tient en une phrase courte, au lieu de la même explication répétée sur trois pages.
+- Panneau : un réglage dont l'écran ne donne pas la valeur affiche « Sans réponse » à la place de son curseur, au lieu d'un faux zéro et d'un texte coupé ou sur deux lignes.
+- Paramètres, raccourcis clavier : les touches gardent leur hauteur quand le nom du profil passe sur deux lignes.
+- Disposition : une tuile très étroite (écran en portrait) n'affiche plus que son numéro, plutôt que les premières lettres du nom.
 
 ### Projet
 
@@ -20,6 +23,7 @@
 - Tests des pages dans l'intégration continue : chaque vue de la fenêtre, le panneau et les autres fenêtres, dans Edge sans fenêtre, en français et en anglais, en clair et en sombre (erreurs de console, accessibilité par axe-core, débordements). Les traductions et la typographie sont aussi vérifiées à chaque envoi.
 - Fenêtre principale : `ui/app.js` (2 150 lignes) découpé en un fichier par vue (`ui/app/`), sans changement de comportement ; les tests des pages le vérifient vue par vue.
 - Six traductions anglaises en double retirées ; « Éteindre l'écran » en avait deux différentes, celle qui s'affichait (« Turn display off ») est gardée.
+- Scénario « pire cas » dans le faux backend (`?s=pire` : cinq écrans, noms et textes aux limites réelles des champs), vérifié par les tests des pages en français et en anglais.
 
 ## 2.4.0
 

@@ -638,6 +638,8 @@ kbd {
 
 .shortcuts dd {
   display: flex;
+  /* Libellé sur deux lignes : les touches restent à leur hauteur, en haut. */
+  align-items: start;
   gap: var(--s1);
   margin: 0;
   justify-self: end;
@@ -931,6 +933,14 @@ kbd {
 /* Tuile étroite (écran en portrait) : une ligne coupée se lirait mal. */
 @container (width < 150px) {
   .tile .res {
+    display: none;
+  }
+}
+
+/* Plus étroite encore, le nom ne garderait que ses premières lettres : le numéro suffit,
+   comme sur les petites tuiles ; le nom reste dans l'infobulle et l'inspecteur. */
+@container (width < 96px) {
+  .tile .name {
     display: none;
   }
 }
@@ -1793,6 +1803,16 @@ option::checkmark {
 .fly-feature .level-value {
   min-width: 0;
   font-size: 12px;
+}
+
+/* Sans réponse : le texte prend la place du curseur, qui ne montrerait qu'un faux zéro. */
+.fly-feature.silent .slider {
+  display: none;
+}
+
+.fly-feature.silent .level-value {
+  grid-column: 2 / -1;
+  text-align: left;
 }
 
 .fly-choice {

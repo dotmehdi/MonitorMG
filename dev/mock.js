@@ -37,7 +37,7 @@
   const sc = q.get("s") || "dock";
   const tiles = (ms) => ms.filter((m) => m.active).map(({ name, x, y, w, h, hz, primary }) => ({ name, x, y, w, h, hz, primary }));
   const state = {
-    monitors: scenarios[sc],
+    monitors: scenarios[sc] ?? [],
     profiles: [
       { id: "1", name: L("Bureau", "Desk"), hotkey: "Ctrl+Alt+Digit1", tiles: tiles(scenarios.dock), active: sc === "dock", auto: true },
       { id: "2", name: L("Nomade", "Travel"), hotkey: "Ctrl+Alt+Digit2", tiles: [{ name: builtin, x: 0, y: 0, w: 2560, h: 1600, hz: 165, primary: true }], active: false, auto: false },
@@ -132,6 +132,44 @@
   for (const m of state.monitors) state.screens[m.key] ??= screen({});
   state.auto_vcp = Object.fromEntries(Object.keys(state.screens).map((k) => [k, 0x10]));
   if (q.get("empty")) state.profiles = [];
+  // ?s=pire : le pire cas réaliste, aux limites réelles (lot 4 du design). Noms d'écran : EDID,
+  // 13 caractères au plus, jumeaux numérotés comme le fait le backend, « Écran » sans nom EDID.
+  // Noms de profil et du panneau : 40 caractères (champs), programme : 80, économiseur : 60 et 80.
+  if (sc === "pire") {
+    const rates = [240, 200, 165, 144, 120, 100, 75, 60, 50, 30, 25, 24];
+    const wide = modes([[2560, 1440, rates], [1920, 1080, rates], [1280, 720, [60, 50]]]);
+    const sizes = { current: 125, recommended: 100, options: [100, 125, 150, 175, 200, 225, 250, 300, 350, 400, 450, 500] };
+    state.monitors = [
+      mon({ key: "a", name: "HP 324ph (1)", connector: "DisplayPort", active: true, primary: true, w: 2560, h: 1440, hz: 240, native: [2560, 1440], modes: wide, scale: sizes, hdr: false, brightness: 100 }),
+      mon({ key: "b", name: "HP 324ph (2)", connector: "DisplayPort", active: true, x: 2560, w: 2560, h: 1440, hz: 144, native: [2560, 1440], modes: wide, scale: sizes, hdr: true, brightness: 0 }),
+      mon({ key: "c", name: builtin, connector: L("Intégré", "Built-in"), internal: true, active: true, x: -1920, y: 240, w: 1920, h: 1200, hz: 60, native: [1920, 1200], modes: laptop, scale: sizes, brightness: 5 }),
+      mon({ key: "d", name: "DELL AW3225QF", connector: "HDMI", active: true, x: 5120, y: -240, w: 1080, h: 1920, hz: 60, rotation: 270, native: [3840, 2160], modes: wide, scale: sizes, hdr: true, brightness: 55, soft: true }),
+      mon({ key: "e", name: L("Écran", "Display"), connector: "USB-C", active: true, y: 1440, w: 1920, h: 1080, hz: 30, native: [1920, 1080], modes: wide, scale: sizes, brightness: null }),
+      mon({ key: "f", name: "PHL 346B1C", connector: "Thunderbolt", active: false, w: 3440, h: 1440, native: [3440, 1440] }),
+    ];
+    const big = L("Visioconférence avec partage d'écran 4K", "Video call with 4K screen sharing on top");
+    state.profiles = [
+      { id: "1", name: big, hotkey: "Ctrl+Alt+Shift+Super+Numpad7", tiles: tiles(state.monitors), active: true, auto: true },
+      { id: "2", name: "A", hotkey: null, tiles: [{ name: builtin, x: 0, y: 0, w: 1920, h: 1200, hz: 60, primary: true }], active: false, auto: false },
+      ...Array.from({ length: 10 }, (_, i) => ({ id: String(i + 3), name: L(`Salle de réunion ${i + 3}, vidéoprojecteur`, `Meeting room ${i + 3}, projector`), hotkey: `Ctrl+Alt+F${i + 3}`, tiles: tiles(state.monitors).slice(0, (i % 5) + 1), active: false, auto: false })),
+    ];
+    state.profiles.forEach((p) => (p.extras = extras(pct(500), L("activé", "on"), pct(100), 148)));
+    state.profiles.forEach((p, i) => (p.triggers = triggers(i ? {} : { exe: "Microsoft Flight Simulator 2024 Premium Deluxe Edition Launcher.exe", power: "ac", at: 23 * 60 + 59 })));
+    state.screens = {
+      a: screen({ name: L("Écran gauche au-dessus de la station USB", "Left display, above the USB dock station"), caps: aorus, features: [0x12, 0x62, 0x60, 0x14, 0xd6, 0x16, 0x18, 0x1a, 0x87, 0x8d, 0xcc, 0xdc, 0xfd].map((c) => feat(c, c === 0x62 ? { linked: true, stop: 1 } : {})), inputs: [15, 17], input_hotkey: "Ctrl+Alt+Shift+Super+Numpad7" }),
+      b: screen({ caps: { ...aorus, 96: [1, 2, 3, 4, 15, 16, 17, 18, 27], 20: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] }, features: [feat(0x60), feat(0x14)] }),
+    };
+    for (const m of state.monitors) state.screens[m.key] ??= screen({});
+    state.auto_vcp = Object.fromEntries(Object.keys(state.screens).map((k) => [k, 0x10]));
+    state.schedule.steps = [[0, 5], [5 * 60, 10], [6 * 60 + 30, 40], [8 * 60, 100], [12 * 60, 100], [17 * 60 + 45, 80], [20 * 60, 30], [23 * 60 + 59, 1]];
+    state.undo = L(`Profil « ${big} » appliqué`, `Profile “${big}” applied`);
+    log.unshift(
+      { at: now - 20e3, level: "error", source: hotkey, text: L(`Profil « ${big} » appliqué : échec. Aucun écran de ce profil n'est branché`, `Profile “${big}” applied: failed. None of this profile's displays are connected`) },
+      { at: now - 30e3, level: "ok", source: L("Programme", "Program"), text: L("Profil « A » appliqué au lancement de Microsoft Flight Simulator 2024 Premium Deluxe Edition Launcher.exe", "Profile “A” applied when Microsoft Flight Simulator 2024 Premium Deluxe Edition Launcher.exe started") },
+    );
+    power.plan = L("Performances optimales pour la retransmission en direct", "Ultimate performance for live streaming and recording");
+    saver.library.push({ id: "a3", name: L("Aquarium marin en 3D avec poissons tropicaux et coraux", "3D marine aquarium with tropical fish and coral reefs"), author: "Aleksandra Wiśniewska-Kowalczyk et Bartholomew Fitzgerald", url: "https://northwind-industries-holdings.example.com/screensavers/aquarium", file: "AquariumMarin3D_Deluxe.scr" });
+  }
   // ?fast=1 : réponses sans délai simulé, pour les tests des pages (tests/pages.test.mjs).
   const delay = (ms) => new Promise((r) => setTimeout(r, q.get("fast") === "1" ? 0 : ms));
   window.__emit = (name, payload) => window.__events?.[name]?.({ payload });

@@ -226,6 +226,9 @@ const VARIANTS = [
   ["aucun économiseur", "saver=off", ["saver"]],
   ["économiseur de Windows imposé par stratégie", "saver=windows&managed=1", ["saver"]],
   ["PC de bureau", "desktop=1", ["power"]],
+  // Pire cas réaliste (dev/mock.js, ?s=pire) : cinq écrans, noms et textes à leurs limites.
+  ["pire cas", "s=pire", VIEWS],
+  ["pire cas, anglais", "s=pire&lang=en", VIEWS],
   ["sans veille", "nosleep=1&lang=en", ["power"]],
 ];
 for (const [name, query, views] of VARIANTS) test(`fenêtre, ${name}`, (t) => checkMain(t, query, { views }));
@@ -235,6 +238,7 @@ for (const s of ["dock", "desk", "clone"])
   for (const lang of ["fr", "en"])
     for (const theme of ["light", "dark"])
       test(`panneau ${s}, ${lang}, ${theme}`, () => checkPage(`/flyout.html?fast=1&s=${s}&lang=${lang}`, { size: [360, 900], theme, ready: "document.querySelector('#fly:not([hidden])')" }));
+for (const lang of ["fr", "en"]) test(`panneau, pire cas, ${lang}`, () => checkPage(`/flyout.html?fast=1&s=pire&lang=${lang}`, { size: [360, 900], ready: "document.querySelector('#fly:not([hidden])')" }));
 
 // L'identification (une carte, deux secondes) et l'économiseur (une animation, fermée à la
 // première touche) ne se parcourent pas : ni repère principal ni titre à y chercher.
