@@ -14,6 +14,7 @@
 - Identification : coins arrondis comme ceux des fenêtres de Windows 11.
 - DDC/CI, Éclairage nocturne, Alimentation, Économiseur d'écran : le texte d'introduction tient en une phrase courte, au lieu de la même explication répétée sur trois pages.
 - Panneau : un réglage dont l'écran ne donne pas la valeur affiche « Sans réponse » à la place de son curseur, au lieu d'un faux zéro et d'un texte coupé ou sur deux lignes.
+- Panneau : les curseurs qui partagent une icône avec un autre réglage du même écran (gains rouge, vert et bleu, netteté, réglages du fabricant) affichent leur nom.
 - Paramètres, raccourcis clavier : les touches gardent leur hauteur quand le nom du profil passe sur deux lignes.
 - Disposition : une tuile très étroite (écran en portrait) n'affiche plus que son numéro, plutôt que les premières lettres du nom.
 

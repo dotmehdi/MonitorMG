@@ -1805,6 +1805,21 @@ option::checkmark {
   font-size: 12px;
 }
 
+/* Curseur nommé : le nom sur la ligne de l'icône, comme un réglage à choix, le curseur
+   dessous, aligné sur les autres. */
+.fly-feature.named {
+  row-gap: 0;
+  padding-top: var(--s1);
+}
+
+.fly-feature.named .fly-label {
+  grid-column: 2 / -1;
+}
+
+.fly-feature.named .slider {
+  grid-column: 2;
+}
+
 /* Sans réponse : le texte prend la place du curseur, qui ne montrerait qu'un faux zéro. */
 .fly-feature.silent .slider {
   display: none;

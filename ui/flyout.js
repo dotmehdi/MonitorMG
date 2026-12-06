@@ -16,11 +16,21 @@ function say(text) {
 }
 const close = () => win.close();
 
-/** Ligne à curseur : icône, curseur, valeur. `value` null : en attente de l'écran. */
-function sliderRow({ id, label, icon, value, onChange }) {
+/**
+ * Ligne à curseur : icône, curseur, valeur. `value` null : en attente de l'écran.
+ * `caption` : nom affiché à côté de l'icône, quand elle ne suffit pas à reconnaître le réglage.
+ */
+function sliderRow({ id, label, icon, caption, value, onChange }) {
   const out = el("output", { class: "level-value", for: id });
   const input = el("input", { id, type: "range", min: 0, max: 100, step: 1, value: value ?? 0, "aria-label": label, disabled: value == null });
-  const row = el("div", { class: "fly-feature", title: label }, el("span", { class: "fly-icon i", "aria-hidden": "true", text: icon }), el("span", { class: "slider" }, input), out);
+  const row = el(
+    "div",
+    { class: caption ? "fly-feature named" : "fly-feature", title: label },
+    el("span", { class: "fly-icon i", "aria-hidden": "true", text: icon }),
+    caption && el("span", { class: "fly-label", "aria-hidden": "true", text: caption }),
+    el("span", { class: "slider" }, input),
+    out,
+  );
   const show = (v) => {
     row.style.setProperty("--v", v);
     out.textContent = `${v}${NNBSP}%`;
@@ -144,15 +154,20 @@ function monitorBlock(m, withBrightness) {
     head.append(powerBtn);
   }
 
+  // Plusieurs réglages à la même icône (les trois gains, netteté et codes du fabricant,
+  // rétroéclairage et luminosité) : leurs curseurs portent leur nom.
+  const bright = withBrightness && m.brightness != null;
+  const icons = [...(bright ? [vcpIcon(0x10)] : []), ...feats.filter((f) => f.code !== VCP_POWER).map((f) => vcpIcon(f.code))];
+  const shared = (code) => icons.filter((i) => i === vcpIcon(code)).length > 1;
   const rows = [];
-  if (withBrightness && m.brightness != null) {
+  if (bright) {
     rows.push(sliderRow({ id: id(0x10), label: t(m.soft ? "Luminosité logicielle de {0}" : "Luminosité de {0}", nameOf(m)), icon: "", value: m.brightness, onChange: (pct) => invoke("set_brightness", { key: m.key, pct }) }).node);
   }
   for (const f of feats) {
     if (f.code === VCP_POWER) continue;
     const c = vcpDiscrete(sc, f.code)
       ? choiceRow(m, sc, f.code)
-      : sliderRow({ id: id(f.code), label: t("{0} de {1}", vcpName(f.code), nameOf(m)), icon: vcpIcon(f.code), value: null, onChange: (value) => invoke("ddc_set", { key: m.key, code: f.code, value }) });
+      : sliderRow({ id: id(f.code), label: t("{0} de {1}", vcpName(f.code), nameOf(m)), icon: vcpIcon(f.code), caption: shared(f.code) && vcpName(f.code), value: null, onChange: (value) => invoke("ddc_set", { key: m.key, code: f.code, value }) });
     controls.set(f.code, c.set);
     rows.push(c.node);
   }
