@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.locale.1.28.0.schema.json
 PackageIdentifier: dotmehdi.MonitorMG
-PackageVersion: 2.4.0
+PackageVersion: 2.5.0
 PackageLocale: fr-FR
 Publisher: MonitorMG
 PublisherUrl: https://github.com/dotmehdi/MonitorMG
@@ -27,6 +27,6 @@ Tags:
   - écran
   - éclairage-nocturne
   - économiseur-d-écran
-ReleaseNotesUrl: https://github.com/dotmehdi/MonitorMG/releases/tag/v2.4.0
+ReleaseNotesUrl: https://github.com/dotmehdi/MonitorMG/releases/tag/v2.5.0
 ManifestType: locale
 ManifestVersion: 1.28.0
