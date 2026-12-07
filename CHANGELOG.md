@@ -25,6 +25,7 @@
 - Fenêtre principale : `ui/app.js` (2 150 lignes) découpé en un fichier par vue (`ui/app/`), sans changement de comportement ; les tests des pages le vérifient vue par vue.
 - Six traductions anglaises en double retirées ; « Éteindre l'écran » en avait deux différentes, celle qui s'affichait (« Turn display off ») est gardée.
 - Scénario « pire cas » dans le faux backend (`?s=pire` : cinq écrans, noms et textes aux limites réelles des champs), vérifié par les tests des pages en français et en anglais.
+- Captures du README refaites avec l'interface actuelle : nouvelles pages dans la navigation, DDC/CI un écran à la fois, éclairage nocturne dans le panneau.
 
 ## 2.4.0
 

@@ -17,20 +17,20 @@ The main window: display layout, and for each display brightness, resolution, sc
   <img src="docs/screenshots/window-en-light.png" alt="MonitorMG main window, Layout view: three active displays including one in portrait, one disabled display, profiles on the left and the selected display's settings below.">
 </picture>
 
-The system tray panel, opened with one click on the icon: each display's brightness, the DDC/CI controls you chose (here contrast, volume, input and color preset), turning displays off, and profiles.
+The system tray panel, opened with one click on the icon: each display's brightness, the DDC/CI controls you chose (here contrast, volume, input and color preset), night light, turning displays off, and profiles.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/flyout-en-dark.png">
-    <img src="docs/screenshots/flyout-en-light.png" width="360" alt="System tray panel: brightness, contrast and volume sliders, input and color preset choices, and profiles.">
+    <img src="docs/screenshots/flyout-en-light.png" width="360" alt="System tray panel: brightness, contrast and volume sliders, input and color preset choices, night light and its strength, and profiles.">
   </picture>
 </p>
 
-The DDC/CI view: what each display says it can do, and which controls to show in the panel.
+The DDC/CI view, one display at a time: its hardware settings, then the controls to show in the panel, grouped by kind (picture, color, sound).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ddc-en-dark.png">
-  <img src="docs/screenshots/ddc-en-light.png" alt="DDC/CI view: the display's name and brightness range, the brightness VCP code, DDC/CI blocking, then the controls to show in the panel.">
+  <img src="docs/screenshots/ddc-en-light.png" alt="DDC/CI view: a choice among the three connected displays, the display's name and brightness range, the brightness VCP code, DDC/CI blocking, input switching by shortcut, then the first controls to show in the panel.">
 </picture>
 
 The screenshots are taken from the development preview (`dev/serve.js`), with simulated displays; the interface is the application's own.
@@ -52,7 +52,7 @@ The `SHA256SUMS.txt` file published with each release lets you check that the do
 | --- | --- |
 | Layout | Drag a display to move it: it snaps like in Windows. With the keyboard, select it and use the arrow keys. |
 | Profiles | Click a profile to apply it; right-click or `⋯` to rename it, give it a keyboard shortcut, create its desktop shortcut, apply it when its displays are connected (ideal with a dock), give it triggers (every day at a set time, when plugged in or on battery, when a program starts) or choose which settings it applies: scaling, HDR and brightness can be left as they are, and the positions of the windows open when it was saved can be restored. |
-| DDC/CI | For each display: its name and presence in the panel, its brightness range (to harmonize displays that don't light up the same), the brightness VCP code, DDC/CI blocking. Then the controls announced by the display, to show in the panel: a slider for continuous settings (contrast, volume, gains…), choices for the others (input, color preset, mute), an on/off button. A continuous setting can follow brightness. A code missing from the list can be added by hand. For a display connected to two machines, input switching by shortcut: two inputs and a key combination replace a KVM switch. Finally, the behavior of "Turn displays off": Windows sleep, DDC/CI signal, or both. |
+| DDC/CI | One display at a time, picked at the top of the page (the same one as in Layout). For each: its name and presence in the panel, its brightness range (to harmonize displays that don't light up the same), the brightness VCP code, DDC/CI blocking. Then the controls announced by the display, to show in the panel: a slider for continuous settings (contrast, volume, gains…), choices for the others (input, color preset, mute), an on/off button. A continuous setting can follow brightness. A code missing from the list can be added by hand. For a display connected to two machines, input switching by shortcut: two inputs and a key combination replace a KVM switch. Finally, the behavior of "Turn displays off": Windows sleep, DDC/CI signal, or both. |
 | Night light | Windows' night light: on or off, strength, schedule (sunset to sunrise or set hours), and its place in the panel. A keyboard shortcut turns it on or off (Settings). |
 | Power | The settings of the active power plan, on battery and plugged in: how long before turning off the screen, sleeping and hibernating, and what closing the lid and the power and sleep buttons do. Only the actions the machine supports are offered. |
 | Screen saver | The Windows settings (on or off, delay, sign-in screen on resume) and a library: six MonitorMG screen savers with their settings and a live preview (bouncing logo, starfield, polygons, character rain, Game of Life, clock), the ones that come with Windows, and the `.scr` files you add, with their author. |

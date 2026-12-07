@@ -15,20 +15,20 @@ La fenêtre principale : disposition des écrans, et pour chacun luminosité, r�
   <img src="docs/screenshots/window-fr-light.png" alt="Fenêtre principale de MonitorMG, vue Disposition : trois écrans actifs dont un en portrait, un écran désactivé, les profils à gauche et les réglages de l'écran sélectionné en dessous.">
 </picture>
 
-Le panneau de la zone de notification, ouvert d'un clic sur l'icône : luminosité de chaque écran, réglages DDC/CI choisis (ici contraste, volume, entrée et préréglage couleur), extinction des écrans et profils.
+Le panneau de la zone de notification, ouvert d'un clic sur l'icône : luminosité de chaque écran, réglages DDC/CI choisis (ici contraste, volume, entrée et préréglage couleur), éclairage nocturne, extinction des écrans et profils.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/flyout-fr-dark.png">
-    <img src="docs/screenshots/flyout-fr-light.png" width="360" alt="Panneau de la zone de notification : curseurs de luminosité, de contraste et de volume, choix de l'entrée et du préréglage couleur, et profils.">
+    <img src="docs/screenshots/flyout-fr-light.png" width="360" alt="Panneau de la zone de notification : curseurs de luminosité, de contraste et de volume, choix de l'entrée et du préréglage couleur, éclairage nocturne et son intensité, et profils.">
   </picture>
 </p>
 
-La vue DDC/CI : ce que chaque écran annonce savoir faire, et les réglages à afficher dans le panneau.
+La vue DDC/CI, un écran à la fois : ses réglages matériels, puis ceux à afficher dans le panneau, rangés par famille (image, couleur, son).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/ddc-fr-dark.png">
-  <img src="docs/screenshots/ddc-fr-light.png" alt="Vue DDC/CI : nom et plage de luminosité de l'écran, code VCP de la luminosité, blocage de DDC/CI, puis les réglages à afficher dans le panneau.">
+  <img src="docs/screenshots/ddc-fr-light.png" alt="Vue DDC/CI : choix de l'écran parmi les trois branchés, nom et plage de luminosité de l'écran, code VCP de la luminosité, blocage de DDC/CI, bascule d'entrée par raccourci, puis le début des réglages à afficher dans le panneau.">
 </picture>
 
 Les captures sont prises sur l'aperçu de développement (`dev/serve.js`), avec des écrans simulés ; l'interface est celle de l'application.
@@ -50,7 +50,7 @@ Le fichier `SHA256SUMS.txt` publié avec chaque version permet de vérifier que 
 | --- | --- |
 | Disposition | Glissez un écran pour le déplacer : il s'aimante comme dans Windows. Au clavier, sélectionnez-le et utilisez les flèches. |
 | Profils | Cliquez un profil pour l'appliquer ; clic droit ou `⋯` pour le renommer, lui donner un raccourci clavier, créer son raccourci sur le bureau, l'appliquer au branchement de ses écrans (idéal avec un dock), lui donner des déclencheurs (chaque jour à heure fixe, au passage sur secteur ou sur batterie, au lancement d'un programme) ou choisir les réglages qu'il applique : mise à l'échelle, HDR et luminosité peuvent être laissés tels quels, et la place des fenêtres ouvertes à son enregistrement peut être rétablie. |
-| DDC/CI | Pour chaque écran : nom et présence dans le panneau, plage de luminosité (pour harmoniser des écrans différents), code VCP de la luminosité, blocage de DDC/CI. Puis les commandes annoncées par l'écran, à afficher dans le panneau : un curseur pour les réglages continus (contraste, volume, gains…), des choix pour les autres (entrée, préréglage couleur, sourdine), un bouton marche/arrêt. Un réglage continu peut suivre la luminosité. Un code absent de la liste peut être ajouté à la main. Pour un écran branché à deux machines, la bascule d'entrée par raccourci : deux entrées et une combinaison de touches remplacent un boîtier KVM. Enfin, le comportement de « Éteindre les écrans » : veille de Windows, signal DDC/CI, ou les deux. |
+| DDC/CI | Un écran à la fois, choisi en haut de la page (le même que dans Disposition). Pour chacun : nom et présence dans le panneau, plage de luminosité (pour harmoniser des écrans différents), code VCP de la luminosité, blocage de DDC/CI. Puis les commandes annoncées par l'écran, à afficher dans le panneau : un curseur pour les réglages continus (contraste, volume, gains…), des choix pour les autres (entrée, préréglage couleur, sourdine), un bouton marche/arrêt. Un réglage continu peut suivre la luminosité. Un code absent de la liste peut être ajouté à la main. Pour un écran branché à deux machines, la bascule d'entrée par raccourci : deux entrées et une combinaison de touches remplacent un boîtier KVM. Enfin, le comportement de « Éteindre les écrans » : veille de Windows, signal DDC/CI, ou les deux. |
 | Éclairage nocturne | L'éclairage nocturne de Windows : allumé ou non, intensité, planification (du coucher au lever du soleil ou à heures définies), et sa place dans le panneau. Un raccourci clavier l'allume ou l'éteint (Paramètres). |
 | Alimentation | Les réglages du mode d'alimentation actif, sur batterie et sur secteur : délais avant d'éteindre l'écran, de mettre en veille et en veille prolongée, et ce que font la fermeture du capot et les boutons d'alimentation et de mise en veille. Seules les actions possibles sur la machine sont proposées. |
 | Économiseur d'écran | Les réglages de Windows (actif, délai, écran de connexion à la reprise) et une bibliothèque : six économiseurs de MonitorMG, avec leurs réglages et un aperçu animé (logo rebondissant, champ d'étoiles, polygones, pluie de caractères, jeu de la vie, horloge), ceux de Windows, et les fichiers `.scr` que vous ajoutez, avec leur auteur. |

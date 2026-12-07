@@ -939,7 +939,7 @@ kbd {
 
 /* Plus étroite encore, le nom ne garderait que ses premières lettres : le numéro suffit,
    comme sur les petites tuiles ; le nom reste dans l'infobulle et l'inspecteur. */
-@container (width < 96px) {
+@container (width < 64px) {
   .tile .name {
     display: none;
   }
