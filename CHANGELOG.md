@@ -1,6 +1,8 @@
 # Journal des modifications
 
-## Non publié
+## 2.5.0
+
+Une interface retravaillée dans le détail. La page DDC/CI montre un écran à la fois, ses réglages rangés par famille ; les textes vont à l'essentiel ; l'interface tient face aux noms longs, aux écrans nombreux et aux réglages qui ne répondent pas. Pour signaler un problème, un rapport de diagnostic se copie en un clic.
 
 ### Nouveautés
 
