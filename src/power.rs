@@ -71,7 +71,7 @@ pub fn read() -> Res<Power> {
     let scheme = active()?;
     let mut caps = SYSTEM_POWER_CAPABILITIES::default();
     if !unsafe { GetPwrCapabilities(&mut caps) } {
-        return Err(t("Windows ne donne pas les capacités d'alimentation", "Windows doesn't report the power capabilities").into());
+        return Err(t("Windows ne donne pas les capacités d'alimentation", "Windows doesn't report the power capabilities", "Windows 未报告电源功能").into());
     }
     let mut values = BTreeMap::new();
     for (id, sub, setting, _) in &SETTINGS {
@@ -102,7 +102,7 @@ fn check(id: &str, value: u32) -> Option<&'static (&'static str, GUID, GUID, Opt
 /// Écrit un réglage du mode actif, sur secteur ou sur batterie (`dc`), puis réactive le mode
 /// pour que Windows l'applique.
 pub fn set(id: &str, dc: bool, value: u32) -> Res<()> {
-    let (_, sub, setting, _) = check(id, value).ok_or(t("Réglage ou valeur inconnus", "Unknown setting or value"))?;
+    let (_, sub, setting, _) = check(id, value).ok_or(t("Réglage ou valeur inconnus", "Unknown setting or value", "未知设置或值"))?;
     let scheme = active()?;
     let r = if dc {
         unsafe { PowerWriteDCValueIndex(None, &scheme, Some(sub), Some(setting), value) }
@@ -118,7 +118,7 @@ pub fn set(id: &str, dc: bool, value: u32) -> Res<()> {
 /// Délai lisible : « jamais », « 10 min », « 2 h ».
 pub(crate) fn duration(secs: u32) -> String {
     match secs {
-        0 => t("jamais", "never").into(),
+        0 => t("jamais", "never", "从不").into(),
         s if s % 3600 == 0 => format!("{}h", s / 3600),
         s if s % 60 == 0 => format!("{}min", s / 60),
         s => format!("{s}s"),
@@ -128,23 +128,23 @@ pub(crate) fn duration(secs: u32) -> String {
 /// Entrée du journal : « Mise en veille sur batterie : 15 min ».
 pub fn describe(id: &str, dc: bool, value: u32) -> String {
     let name = match id {
-        "display" => t("Extinction de l'écran", "Turn off display"),
-        "sleep" => t("Mise en veille", "Sleep"),
-        "hibernate" => t("Veille prolongée", "Hibernate"),
-        "lid" => t("Fermeture du capot", "Closing the lid"),
-        "button" => t("Bouton d'alimentation", "Power button"),
-        _ => t("Bouton de mise en veille", "Sleep button"),
+        "display" => t("Extinction de l'écran", "Turn off display", "关闭显示器"),
+        "sleep" => t("Mise en veille", "Sleep", "睡眠"),
+        "hibernate" => t("Veille prolongée", "Hibernate", "休眠"),
+        "lid" => t("Fermeture du capot", "Closing the lid", "合上盖子时"),
+        "button" => t("Bouton d'alimentation", "Power button", "按下电源按钮时"),
+        _ => t("Bouton de mise en veille", "Sleep button", "按下睡眠按钮时"),
     };
     let what = match (id, value) {
         ("display" | "sleep" | "hibernate", v) => duration(v),
-        (_, 0) => t("ne rien faire", "do nothing").into(),
-        (_, 1) => t("mettre en veille", "sleep").into(),
-        (_, 2) => t("mettre en veille prolongée", "hibernate").into(),
-        (_, 3) => t("arrêter", "shut down").into(),
-        _ => t("éteindre l'écran", "turn off the display").into(),
+        (_, 0) => t("ne rien faire", "do nothing", "不采取任何操作").into(),
+        (_, 1) => t("mettre en veille", "sleep", "睡眠").into(),
+        (_, 2) => t("mettre en veille prolongée", "hibernate", "休眠").into(),
+        (_, 3) => t("arrêter", "shut down", "关机").into(),
+        _ => t("éteindre l'écran", "turn off the display", "关闭显示器").into(),
     };
-    let place = if dc { t("sur batterie", "on battery") } else { t("sur secteur", "plugged in") };
-    tr!("{name} {place}: {what}", "{name} {place}: {what}")
+    let place = if dc { t("sur batterie", "on battery", "使用电池") } else { t("sur secteur", "plugged in", "接通电源") };
+    tr!("{name} {place}: {what}", "{name} {place}: {what}", "{place}，{name}：{what}")
 }
 
 #[cfg(test)]
@@ -162,9 +162,9 @@ mod tests {
 
     #[test]
     fn changes_are_worded_for_the_journal() {
-        assert_eq!(describe("sleep", true, 900), tr!("Mise en veille sur batterie: 15min", "Sleep on battery: 15min"));
-        assert_eq!(describe("display", false, 0), tr!("Extinction de l'écran sur secteur: jamais", "Turn off display plugged in: never"));
-        assert_eq!(describe("hibernate", false, 7200), tr!("Veille prolongée sur secteur: 2h", "Hibernate plugged in: 2h"));
-        assert_eq!(describe("lid", true, 2), tr!("Fermeture du capot sur batterie: mettre en veille prolongée", "Closing the lid on battery: hibernate"));
+        assert_eq!(describe("sleep", true, 900), tr!("Mise en veille sur batterie: 15min", "Sleep on battery: 15min", "使用电池，睡眠：15min"));
+        assert_eq!(describe("display", false, 0), tr!("Extinction de l'écran sur secteur: jamais", "Turn off display plugged in: never", "接通电源，关闭显示器：从不"));
+        assert_eq!(describe("hibernate", false, 7200), tr!("Veille prolongée sur secteur: 2h", "Hibernate plugged in: 2h", "接通电源，休眠：2h"));
+        assert_eq!(describe("lid", true, 2), tr!("Fermeture du capot sur batterie: mettre en veille prolongée", "Closing the lid on battery: hibernate", "使用电池，合上盖子时：休眠"));
     }
 }

@@ -64,6 +64,15 @@ test("une seule traduction par texte", () => {
   assert.deepEqual(twice, []);
 });
 
+test("simplified Chinese covers interface keys and preserves placeholders", () => {
+  const zh = vm.runInNewContext(read("zh-CN.js") + "\nZH_CN");
+  const tokens = (s) => [...s.matchAll(/\{\d+\}/g)].map((m) => m[0]).sort();
+  for (const k of Object.keys(dictionary())) {
+    assert.ok(zh[k], k);
+    assert.deepEqual(tokens(zh[k]), tokens(k), k);
+  }
+});
+
 test("typographie française", () => {
   const bad = [];
   for (const [f, k] of texts()) {

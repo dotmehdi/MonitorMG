@@ -6,7 +6,7 @@
 
 Manage your displays on Windows 10 and 11 without going through Settings: enable or disable a display, position it, adjust brightness, resolution, refresh rate, orientation, scaling and HDR. Also drive your displays' DDC/CI controls (contrast, volume, input, color preset, power…) from a panel that opens with one click on the tray icon. Save display profiles and recall them in one click, from the system tray, a keyboard shortcut or a desktop icon. Set night light, screen and sleep timeouts and the Windows screen saver in the same place: these are Windows' own settings, with no added layer.
 
-The interface is available in English and French: it follows the Windows display language (French when Windows is in French, English otherwise). The installer speaks both languages too.
+The interface follows the Windows display language: French, Simplified Chinese (China or Singapore), or English as the fallback. The installer supports all three languages.
 
 ## Overview
 

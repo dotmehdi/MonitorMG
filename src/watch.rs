@@ -84,12 +84,12 @@ pub(crate) fn plugged(app: &AppHandle) {
         return;
     }
     for k in now.difference(&before) {
-        note(app, Level::Ok, Src::System, &tr!("{} branché", "{} connected", display::name(k)));
+        note(app, Level::Ok, Src::System, &tr!("{} branché", "{} connected", "已连接 {}", display::name(k)));
     }
     match before.difference(&now).count() {
         0 => {}
-        1 => note(app, Level::Ok, Src::System, t("Un écran a été débranché", "A display was disconnected")),
-        n => note(app, Level::Ok, Src::System, &tr!("{n} écrans ont été débranchés", "{n} displays were disconnected")),
+        1 => note(app, Level::Ok, Src::System, t("Un écran a été débranché", "A display was disconnected", "一块显示器已断开连接")),
+        n => note(app, Level::Ok, Src::System, &tr!("{n} écrans ont été débranchés", "{n} displays were disconnected", "{n} 块显示器已断开连接")),
     }
     // Mêmes connecteurs, mais d'autres écrans (ceux du bureau, sur le même dock) : pas ce profil.
     let theirs = |p: &store::Profile| p.snap.models.iter().all(|(k, m)| seen.iter().find(|x| x.key == *k).is_none_or(|x| x.model.is_empty() || x.model.eq_ignore_ascii_case(m)));

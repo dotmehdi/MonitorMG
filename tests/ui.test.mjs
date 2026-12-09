@@ -9,7 +9,7 @@ function page(lang = "fr") {
   // Le strict nécessaire du DOM pour que i18n.js parcoure une page vide.
   const document = { documentElement: {}, title: "", body: {}, createTreeWalker: () => ({ nextNode: () => null }), querySelectorAll: () => [] };
   const ctx = vm.createContext({ window: { LANG: lang }, document, NodeFilter: { SHOW_TEXT: 4 }, navigator: { language: "fr-FR" }, console });
-  for (const f of ["i18n.js", "common.js", "vcp.js", "report.js"]) vm.runInContext(readFileSync(new URL(`../ui/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
+  for (const f of ["zh-CN.js", "i18n.js", "common.js", "vcp.js", "report.js"]) vm.runInContext(readFileSync(new URL(`../ui/${f}`, import.meta.url), "utf8"), ctx, { filename: f });
   return (expr) => vm.runInContext(expr, ctx);
 }
 
@@ -59,6 +59,8 @@ test("noms des valeurs DDC/CI", () => {
 
 test("traductions : texte français par défaut, arguments remplacés", () => {
   assert.equal(page("en")('t("Luminosité de {0}", "BenQ")'), "BenQ brightness");
+  assert.equal(page("zh-CN")('t("Luminosité de {0}", "BenQ")'), "BenQ 的亮度");
+  assert.equal(page("zh-CN")("CANCEL"), "取消");
   assert.equal(page("fr")('t("Luminosité de {0}", "BenQ")'), "Luminosité de BenQ");
 });
 

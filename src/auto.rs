@@ -108,7 +108,7 @@ impl State {
         }
         if let Some(pct) = schedule.target(now().1) {
             if self.set(app, pct) {
-                note(app, Level::Info, Src::Schedule, &tr!("Luminosité selon l'heure : {pct}{NNBSP}%", "Brightness by time of day: {pct}%"));
+                note(app, Level::Info, Src::Schedule, &tr!("Luminosité selon l'heure : {pct}{NNBSP}%", "Brightness by time of day: {pct}%", "分时亮度：{pct}%"));
             }
         }
     }
@@ -142,7 +142,7 @@ impl State {
             // Une étape commence : tous les écrans la suivent, réglés à la main ou non.
             self.held.clear();
             if self.set(app, pct) {
-                note(app, Level::Ok, Src::Schedule, &tr!("Luminosité {pct}{NNBSP}% (étape de {})", "Brightness {pct}% ({} step)", clock(step.0)));
+                note(app, Level::Ok, Src::Schedule, &tr!("Luminosité {pct}{NNBSP}% (étape de {})", "Brightness {pct}% ({} step)", "亮度 {pct}%（{} 时间点）", clock(step.0)));
             }
         } else if schedule.smooth {
             // Entre deux étapes, la transition s'arrête pour un écran réglé à la main.

@@ -211,9 +211,9 @@ async function checkPage(url, { size, theme = "dark", init, ready = "true", skip
 // Fenêtre principale : chaque scénario d'écrans, en fenêtre minimale, dans les deux
 // langues et les deux thèmes ; puis la taille par défaut.
 for (const s of ["dock", "desk", "clone"])
-  for (const lang of ["fr", "en"])
+  for (const lang of ["fr", "en", "zh-CN"])
     for (const theme of ["light", "dark"]) test(`fenêtre ${s}, ${lang}, ${theme}, 900 × 620`, (t) => checkMain(t, `s=${s}&lang=${lang}`, { theme }));
-for (const lang of ["fr", "en"]) test(`fenêtre dock, ${lang}, 1120 × 740`, (t) => checkMain(t, `s=dock&lang=${lang}`, { size: LARGE, theme: "light" }));
+for (const lang of ["fr", "en", "zh-CN"]) test(`fenêtre dock, ${lang}, 1120 × 740`, (t) => checkMain(t, `s=dock&lang=${lang}`, { size: LARGE, theme: "light" }));
 
 // États particuliers, chacun dans les vues qu'il change.
 const VARIANTS = [
@@ -235,15 +235,15 @@ for (const [name, query, views] of VARIANTS) test(`fenêtre, ${name}`, (t) => ch
 
 // Panneau de la zone de notification (360 px de large, src/views.rs).
 for (const s of ["dock", "desk", "clone"])
-  for (const lang of ["fr", "en"])
+  for (const lang of ["fr", "en", "zh-CN"])
     for (const theme of ["light", "dark"])
       test(`panneau ${s}, ${lang}, ${theme}`, () => checkPage(`/flyout.html?fast=1&s=${s}&lang=${lang}`, { size: [360, 900], theme, ready: "document.querySelector('#fly:not([hidden])')" }));
-for (const lang of ["fr", "en"]) test(`panneau, pire cas, ${lang}`, () => checkPage(`/flyout.html?fast=1&s=pire&lang=${lang}`, { size: [360, 900], ready: "document.querySelector('#fly:not([hidden])')" }));
+for (const lang of ["fr", "en", "zh-CN"]) test(`panneau, pire cas, ${lang}`, () => checkPage(`/flyout.html?fast=1&s=pire&lang=${lang}`, { size: [360, 900], ready: "document.querySelector('#fly:not([hidden])')" }));
 
 // L'identification (une carte, deux secondes) et l'économiseur (une animation, fermée à la
 // première touche) ne se parcourent pas : ni repère principal ni titre à y chercher.
 const GLANCE = ["landmark-one-main", "page-has-heading-one", "region"];
-for (const lang of ["fr", "en"]) {
+for (const lang of ["fr", "en", "zh-CN"]) {
   test(`confirmation, ${lang}`, () => checkPage(`/confirm.html?lang=${lang}`, { size: [420, 188] }));
   test(`économiseur plein écran, ${lang}`, () => checkPage(`/saver.html?lang=${lang}`, { size: [1280, 720], skip: GLANCE }));
 }

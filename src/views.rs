@@ -15,7 +15,7 @@ pub(crate) static FLYOUT_CLOSED: Mutex<Option<Instant>> = Mutex::new(None);
 /// par ui/i18n.js). En version portable, les données de WebView2 restent à côté de l'exécutable.
 pub(crate) fn window<'a>(app: &'a AppHandle, label: &str, page: &str) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
     let b = WebviewWindowBuilder::new(app, label, WebviewUrl::App(page.into()))
-        .initialization_script(format!("window.LANG = \"{}\";", t("fr", "en")));
+        .initialization_script(format!("window.LANG = \"{}\";", t("fr", "en", "zh-CN")));
     if store::portable() {
         b.data_directory(store::data_dir().join("webview"))
     } else {
@@ -32,7 +32,7 @@ pub(crate) fn show_confirm(app: &AppHandle, secs: u64) {
     }
     let _ = window(app, "confirm", "confirm.html")
         .initialization_script(format!("window.SECS = {secs};"))
-        .title(t("Conserver l'affichage ?", "Keep these display settings?"))
+        .title(t("Conserver l'affichage ?", "Keep these display settings?", "保留这些显示设置吗？"))
         .inner_size(420.0, 188.0)
         .resizable(false)
         .decorations(false)
@@ -98,10 +98,10 @@ pub(crate) fn show_main_at(app: &AppHandle, view: Option<String>) {
                 });
             }
             Err(e) => {
-                journal::write(Level::Error, Src::System.label(), &tr!("Fenêtre impossible à ouvrir : {e}", "Can't open the window: {e}"));
+                journal::write(Level::Error, Src::System.label(), &tr!("Fenêtre impossible à ouvrir : {e}", "Can't open the window: {e}", "无法打开窗口：{e}"));
                 store::alert(&tr!(
                     "La fenêtre de MonitorMG ne peut pas s'ouvrir. Le composant Microsoft Edge WebView2 est peut-être absent ou endommagé.\n\nInstallez-le depuis {WEBVIEW2_URL} puis relancez MonitorMG.\n\nDétail : {e}",
-                    "MonitorMG's window can't open. The Microsoft Edge WebView2 component may be missing or damaged.\n\nInstall it from {WEBVIEW2_URL}, then restart MonitorMG.\n\nDetails: {e}"
+                    "MonitorMG's window can't open. The Microsoft Edge WebView2 component may be missing or damaged.\n\nInstall it from {WEBVIEW2_URL}, then restart MonitorMG.\n\nDetails: {e}", "无法打开 MonitorMG 窗口。Microsoft Edge WebView2 组件可能缺失或损坏。\n\n请从 {WEBVIEW2_URL} 安装该组件，再重新启动 MonitorMG。\n\n详细信息：{e}"
                 ));
             }
         }

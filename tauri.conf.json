@@ -28,7 +28,7 @@
       "webviewInstallMode": { "type": "embedBootstrapper" },
       "nsis": {
         "installMode": "currentUser",
-        "languages": ["French", "English"],
+        "languages": ["French", "English", "SimpChinese"],
         "installerIcon": "icons/icon.ico",
         "installerHooks": "windows/hooks.nsh"
       }

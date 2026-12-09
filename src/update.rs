@@ -168,7 +168,7 @@ fn get(url: &str, max: usize) -> Res<Vec<u8>> {
         )
         .map_err(err)?;
         if status != 200 {
-            return Err(tr!("Réponse HTTP {status}", "HTTP response {status}"));
+            return Err(tr!("Réponse HTTP {status}", "HTTP response {status}", "HTTP 响应 {status}"));
         }
         let mut body = Vec::new();
         let mut chunk = vec![0u8; 64 * 1024];
@@ -180,7 +180,7 @@ fn get(url: &str, max: usize) -> Res<Vec<u8>> {
             }
             body.extend_from_slice(&chunk[..read as usize]);
             if body.len() > max {
-                return Err(t("Réponse trop volumineuse", "Response too large").into());
+                return Err(t("Réponse trop volumineuse", "Response too large", "响应过大").into());
             }
         }
     }
@@ -191,9 +191,9 @@ fn get(url: &str, max: usize) -> Res<Vec<u8>> {
 pub(crate) fn check() -> Res<Option<String>> {
     // Un échec compte aussi : on ne réessaie que le lendemain, comme avant.
     *lock(&LAST) = Some(SystemTime::now());
-    let failed = |e: String| tr!("Vérification des mises à jour impossible. {e}", "Can't check for updates. {e}");
+    let failed = |e: String| tr!("Vérification des mises à jour impossible. {e}", "Can't check for updates. {e}", "无法检查更新。{e}");
     let body = get(&format!("{API}/repos/{REPO}/releases/latest"), MAX_BODY).map_err(failed)?;
-    let tag = latest_tag(&String::from_utf8_lossy(&body)).ok_or_else(|| failed(t("Réponse inattendue de GitHub", "Unexpected answer from GitHub").into()))?;
+    let tag = latest_tag(&String::from_utf8_lossy(&body)).ok_or_else(|| failed(t("Réponse inattendue de GitHub", "Unexpected answer from GitHub", "GitHub 返回了意外的响应").into()))?;
     let found = is_newer(&tag, VERSION).then_some(tag);
     let mut step = lock(&STEP);
     // Un téléchargement d'une autre version que celle trouvée ne sert plus.
@@ -212,7 +212,7 @@ pub(crate) fn check_quietly(app: &AppHandle) {
     match check() {
         Ok(Some(v)) => {
             if before.as_ref() != Some(&v) {
-                note(app, Level::Ok, Src::System, &tr!("MonitorMG {v} est disponible", "MonitorMG {v} is available"));
+                note(app, Level::Ok, Src::System, &tr!("MonitorMG {v} est disponible", "MonitorMG {v} is available", "MonitorMG {v} 已发布"));
             }
             changed(app);
             follow(app);
@@ -244,9 +244,9 @@ fn dir() -> PathBuf {
 /// Télécharge l'installateur de la version trouvée et le vérifie ; l'installe ensuite si
 /// l'installation automatique est réglée. Sans effet si c'est déjà fait ou en cours.
 pub(crate) fn download(app: &AppHandle) -> Res<()> {
-    let v = newer().ok_or_else(|| t("Aucune version plus récente n'est connue", "No newer version is known"))?;
+    let v = newer().ok_or_else(|| t("Aucune version plus récente n'est connue", "No newer version is known", "未发现更新版本"))?;
     if store::portable() {
-        return Err(t("L'édition portable se met à jour depuis la page de la version", "The portable edition is updated from the release page").into());
+        return Err(t("L'édition portable se met à jour depuis la page de la version", "The portable edition is updated from the release page", "请在发行页面更新便携版").into());
     }
     {
         let mut step = lock(&STEP);
@@ -264,7 +264,7 @@ pub(crate) fn download(app: &AppHandle) -> Res<()> {
     changed(app);
     match r {
         Ok(_) => {
-            note(app, Level::Ok, Src::System, &tr!("MonitorMG {v} téléchargé et vérifié", "MonitorMG {v} downloaded and verified"));
+            note(app, Level::Ok, Src::System, &tr!("MonitorMG {v} téléchargé et vérifié", "MonitorMG {v} downloaded and verified", "MonitorMG {v} 已下载并通过校验"));
             if store(app).auto_update.install {
                 let app = app.clone();
                 thread::spawn(move || install_when_idle(&app));
@@ -281,15 +281,15 @@ pub(crate) fn download(app: &AppHandle) -> Res<()> {
 /// Installateur et SHA256SUMS.txt de la release `v` ; l'installateur n'est gardé que si son
 /// empreinte est celle annoncée.
 fn fetch_setup(v: &str) -> Res<(PathBuf, String)> {
-    let failed = |e: String| tr!("Téléchargement de MonitorMG {v} impossible. {e}", "Can't download MonitorMG {v}. {e}");
+    let failed = |e: String| tr!("Téléchargement de MonitorMG {v} impossible. {e}", "Can't download MonitorMG {v}. {e}", "无法下载 MonitorMG {v}。{e}");
     // `v` a passé `version()` : des chiffres et des points, rien d'autre dans l'adresse.
     let file = format!("MonitorMG-{v}-setup.exe");
     let base = format!("{SITE}/{REPO}/releases/download/v{v}");
     let sums = get(&format!("{base}/SHA256SUMS.txt"), MAX_BODY).map_err(failed)?;
-    let want = sum_for(&String::from_utf8_lossy(&sums), &file).ok_or_else(|| failed(t("Empreinte absente de SHA256SUMS.txt", "Hash missing from SHA256SUMS.txt").into()))?;
+    let want = sum_for(&String::from_utf8_lossy(&sums), &file).ok_or_else(|| failed(t("Empreinte absente de SHA256SUMS.txt", "Hash missing from SHA256SUMS.txt", "SHA256SUMS.txt 中缺少哈希值").into()))?;
     let body = get(&format!("{base}/{file}"), MAX_SETUP).map_err(failed)?;
     if sha256(&body)? != want {
-        return Err(failed(t("Le fichier reçu ne correspond pas à son empreinte", "The downloaded file doesn't match its hash").into()));
+        return Err(failed(t("Le fichier reçu ne correspond pas à son empreinte", "The downloaded file doesn't match its hash", "下载文件的哈希值不匹配").into()));
     }
     let path = dir().join(&file);
     fs::create_dir_all(dir()).and_then(|_| fs::write(&path, &body)).map_err(|e| failed(e.to_string()))?;
@@ -336,12 +336,12 @@ fn command_line(setup: &Path, exe: &Path, silent: bool, keep_data: bool, minimiz
 /// sa fenêtre n'était pas ouverte.
 pub(crate) fn install(app: &AppHandle) -> Res<()> {
     let Step::Ready(v, file, sha) = lock(&STEP).clone() else {
-        return Err(t("La nouvelle version n'est pas encore téléchargée", "The new version isn't downloaded yet").into());
+        return Err(t("La nouvelle version n'est pas encore téléchargée", "The new version isn't downloaded yet", "尚未下载新版本").into());
     };
     if busy(app) {
         return Err(t(
             "Installation reportée : un changement d'affichage attend confirmation ou une identification est en cours",
-            "Installation postponed: a display change is awaiting confirmation or an identification is running",
+            "Installation postponed: a display change is awaiting confirmation or an identification is running", "安装已推迟：显示更改正在等待确认，或正在识别显示器",
         )
         .into());
     }
@@ -349,7 +349,7 @@ pub(crate) fn install(app: &AppHandle) -> Res<()> {
     if fs::read(&file).ok().map(|b| sha256(&b)).and_then(Result::ok).as_ref() != Some(&sha) {
         *lock(&STEP) = Step::Idle;
         changed(app);
-        return Err(t("Le fichier téléchargé a changé : téléchargez-le à nouveau", "The downloaded file has changed: download it again").into());
+        return Err(t("Le fichier téléchargé a changé : téléchargez-le à nouveau", "The downloaded file has changed: download it again", "下载文件已发生变化，请重新下载").into());
     }
     let auto = store(app).auto_update;
     let shown = app.get_webview_window("main").is_some_and(|w| w.is_visible().unwrap_or(false));
@@ -362,7 +362,7 @@ pub(crate) fn install(app: &AppHandle) -> Res<()> {
         .spawn()
         .map_err(|e| e.to_string())?;
     *lock(&STEP) = Step::Installing;
-    journal::write(Level::Info, Src::System.label(), &tr!("Installation de MonitorMG {v}, puis redémarrage", "Installing MonitorMG {v}, then restarting"));
+    journal::write(Level::Info, Src::System.label(), &tr!("Installation de MonitorMG {v}, puis redémarrage", "Installing MonitorMG {v}, then restarting", "正在安装 MonitorMG {v}，完成后重新启动"));
     app.exit(0);
     Ok(())
 }
@@ -400,7 +400,7 @@ pub(crate) fn open_page(page: PCWSTR) -> Res<()> {
     if r.0 as usize > 32 {
         Ok(())
     } else {
-        Err(t("Impossible d'ouvrir le navigateur", "Can't open the browser").into())
+        Err(t("Impossible d'ouvrir le navigateur", "Can't open the browser", "无法打开浏览器").into())
     }
 }
 
