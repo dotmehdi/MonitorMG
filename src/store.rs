@@ -184,7 +184,7 @@ impl Default for Feature {
 /// réglages d'usine, enregistrer) : jamais affichés comme réglages.
 pub const COMMANDS: [u8; 7] = [0x01, 0x04, 0x05, 0x06, 0x08, 0x0A, 0xB0];
 
-/// Préférences d'un écran pour le panneau et DDC/CI, rangées sous son identité
+/// Préférences d'un écran pour le panneau, DDC/CI et son profil de couleur, rangées sous son identité
 /// (`rekey::ids`) : elles le suivent d'un connecteur à l'autre, et un autre écran branché
 /// au même endroit a les siennes.
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -206,6 +206,10 @@ pub struct Screen {
     /// Raccourci global de bascule d'entrée ; attribué par `assign_hotkey`, jamais par
     /// l'enregistrement des préférences.
     pub input_hotkey: Option<String>,
+    /// Profils de couleur choisis dans MonitorMG (nom du fichier installé), en SDR et en
+    /// HDR, réassociés quand Windows les a oubliés (`color.rs`). `None` : celui de Windows.
+    pub icc: Option<String>,
+    pub icc_hdr: Option<String>,
     /// Modèle de l'écran (identifiant PnP de son EDID), noté sur les préférences rangées
     /// par connecteur avant la 2.3.1 : il les rattache à leur écran (`rekey::adopt`).
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -224,6 +228,8 @@ impl Default for Screen {
             caps: BTreeMap::new(),
             inputs: None,
             input_hotkey: None,
+            icc: None,
+            icc_hdr: None,
             model: String::new(),
         }
     }
