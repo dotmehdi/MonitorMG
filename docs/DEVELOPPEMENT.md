@@ -47,7 +47,7 @@ En mode Dupliquer, plusieurs écrans partagent un même moniteur Windows (`\\.\D
 
 L'écran intégré d'un portable passe par WMI, avec une connexion gardée dans un thread COM dédié. Chaque réponse est attendue au plus le délai réglé dans Paramètres, Avancé (5 s par défaut, `set_wmi_wait`) : l'appelant tient le verrou du bus. Après un dépassement, les appels suivants échouent aussitôt (`WMI_STUCK`) jusqu'à ce que le thread rende la main.
 
-Le panneau (`flyout`) est créé à chaque ouverture et détruit dès qu'il perd le focus ; sa page demande sa hauteur à `flyout_fit`, qui l'ancre en bas à droite de son écran.
+Le panneau (`flyout`) est créé à chaque ouverture et détruit dès qu'il perd le focus ; sa page demande sa hauteur à `flyout_fit`. Il s'ancre contre la barre des tâches principale, celle de la zone de notification, au bout où se trouvent ses icônes : à droite d'une barre horizontale, en bas d'une barre verticale (`flyout_at`, fonction pure). Le bord vient de `SHAppBarMessage(ABM_GETTASKBARPOS)`, juste même pour une barre masquée automatiquement, que comparer la zone de travail au rectangle de l'écran ne verrait pas.
 
 ### Profils et raccourcis bureau
 
@@ -112,7 +112,7 @@ Un programme lancé depuis l'application Claude (empaquetée en MSIX) hérite de
 ## Commandes
 
 ```
-cargo test                     # 66 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
+cargo test                     # 67 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
 cargo test -- --ignored        # test réel de la luminosité, écran par écran (modifie puis rétablit)
 cargo clippy --all-targets     # aucun avertissement attendu, lints de verrous compris
 cargo audit                    # vulnérabilités connues des dépendances

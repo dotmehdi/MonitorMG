@@ -450,17 +450,15 @@ async fn open_main(app: AppHandle, view: Option<String>) {
     show_main_at(&app, view);
 }
 
-/// Le panneau prend la hauteur de son contenu, ancré en bas à droite de son écran.
+/// Le panneau prend la hauteur de son contenu, ancré contre la barre des tâches.
 #[tauri::command]
 async fn flyout_fit(window: WebviewWindow, h: f64) -> Res<()> {
     let mon = window.current_monitor().ok().flatten().ok_or(t("Écran introuvable", "Display not found"))?;
     let (wa, sf) = (mon.work_area(), mon.scale_factor());
     let h = h.clamp(120.0, wa.size.height as f64 / sf);
-    let (pw, ph) = ((FLYOUT_W * sf) as u32, (h * sf) as u32);
-    let _ = window.set_size(PhysicalSize::new(pw, ph));
-    let x = wa.position.x + wa.size.width as i32 - pw as i32;
-    let y = wa.position.y + wa.size.height as i32 - ph as i32;
-    window.set_position(PhysicalPosition::new(x, y)).map_err(|e| e.to_string())
+    let size = PhysicalSize::new((FLYOUT_W * sf) as u32, (h * sf) as u32);
+    let _ = window.set_size(size);
+    window.set_position(flyout_at(wa, size, taskbar_edge())).map_err(|e| e.to_string())
 }
 
 #[tauri::command]

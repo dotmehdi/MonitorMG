@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 2.6.0
+
+### Corrections
+
+- Panneau de la zone de notification : il s'ouvre contre la barre des tâches, près des icônes de notification, quel que soit le bord où elle se trouve (en bas, en haut, à gauche, à droite), même masquée automatiquement. Il s'ouvrait toujours en bas à droite (#44).
+
 ## 2.5.0
 
 Une interface retravaillée dans le détail. La page DDC/CI montre un écran à la fois, ses réglages rangés par famille ; les textes vont à l'essentiel ; l'interface tient face aux noms longs, aux écrans nombreux et aux réglages qui ne répondent pas. Pour signaler un problème, un rapport de diagnostic se copie en un clic.
