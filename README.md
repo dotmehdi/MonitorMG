@@ -6,6 +6,8 @@
 
 Gérez vos écrans sous Windows 10 et 11 sans passer par les Paramètres : activez ou désactivez un écran, placez-le, réglez luminosité, résolution, fréquence, orientation, mise à l'échelle et HDR. Pilotez aussi les commandes DDC/CI de vos écrans (contraste, volume, entrée, préréglage couleur, alimentation…) depuis un panneau ouvert d'un clic sur l'icône de notification. Enregistrez des profils d'affichage et rappelez-les en un clic, depuis la zone de notification, un raccourci clavier ou une icône sur le bureau. Réglez enfin, au même endroit, l'éclairage nocturne, l'extinction de l'écran et la mise en veille, et l'économiseur d'écran de Windows : ce sont les réglages de Windows eux-mêmes, sans couche ajoutée.
 
+L'interface suit la langue d'affichage de Windows : français, chinois simplifié (Chine ou Singapour), ou anglais pour toute autre langue. L'installateur parle aussi ces trois langues.
+
 ## Aperçu
 
 La fenêtre principale : disposition des écrans, et pour chacun luminosité, résolution, mise à l'échelle, fréquence, orientation et HDR. À gauche, les profils et leurs raccourcis.

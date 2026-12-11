@@ -152,7 +152,7 @@ axe-core est la seule dépendance de développement ajoutée pour ces tests : c'
 
 ## Conventions
 
-- Interface en français ou en anglais selon la langue de Windows (`GetUserDefaultUILanguage`, forçable par la variable `MONITORMG_LANG=en` ou `fr`). Le texte français sert de clé : `t()` et le dictionnaire `EN` de `ui/i18n.js`, `store::t` et `tr!` côté Rust. Tout nouveau texte reçoit sa traduction.
+- Interface en français, en chinois simplifié ou en anglais selon la langue de Windows (`GetUserDefaultUILanguage` : chinois pour la Chine et Singapour, français pour toutes ses variantes, anglais sinon ; forçable par la variable `MONITORMG_LANG=fr`, `en` ou `zh-CN`). Le texte français sert de clé : `t()` et les dictionnaires `EN` de `ui/i18n.js` et `ZH_CN` de `ui/zh-CN.js` (chargé avant `i18n.js` dans chaque page), `store::t` et `tr!` côté Rust, qui prennent les trois textes. Tout nouveau texte reçoit ses deux traductions ; `tests/i18n.test.mjs` vérifie le chinois et ses paramètres `{0}`.
 - Phrases courtes, pas de tiret long, ponctuation française en français ; règles « craft » (pas de dégradé, de halo, de `transition: all`, espacements sur une base de 4 px).
 - Tout nouvel appel exposé à l'interface doit être ajouté à `COMMANDS` dans `build.rs` et à la capacité de la fenêtre qui l'utilise.
 - Les vues de la fenêtre principale (`ui/app/*.js`) sont des scripts classiques, chargés avant `app.js` et partageant sa portée : elles ne font, à leur chargement, que déclarer leurs fonctions et constantes et brancher leurs propres contrôles. Ce qui sert à plusieurs vues va dans `app.js` (« outils partagés des vues »), qui lance l'application une fois tout chargé. Une nouvelle vue s'ajoute à `index.html`, avant `app.js`.

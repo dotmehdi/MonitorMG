@@ -28,14 +28,14 @@ fn value<'a>(args: &'a [String], flag: &str) -> Option<Option<&'a String>> {
 
 /// Commande demandée par les arguments. `None` : lancement ordinaire.
 pub(crate) fn parse(args: &[String]) -> Option<Res<Cmd>> {
-    let missing = |flag: &str| tr!("Il manque une valeur après {flag}", "A value is missing after {flag}");
+    let missing = |flag: &str| tr!("Il manque une valeur après {flag}", "A value is missing after {flag}", "{flag} 后缺少参数");
     if let Some(v) = value(args, "--profile") {
         return Some(v.cloned().map(Cmd::Profile).ok_or_else(|| missing("--profile")));
     }
     if let Some(v) = value(args, "--brightness") {
         let pct = v.and_then(|v| v.trim_end_matches('%').parse::<u32>().ok()).filter(|p| *p <= 100);
         let screen = value(args, "--screen").flatten().cloned();
-        let bad = || t("--brightness attend une luminosité de 0 à 100", "--brightness expects a brightness from 0 to 100").to_string();
+        let bad = || t("--brightness attend une luminosité de 0 à 100", "--brightness expects a brightness from 0 to 100", "--brightness 需要 0 到 100 之间的亮度值").to_string();
         return Some(pct.map(|pct| Cmd::Brightness { pct, screen }).ok_or_else(bad));
     }
     if let Some(v) = value(args, "--input") {
@@ -61,7 +61,7 @@ fn pick(names: &[(String, String)], sel: &str) -> Option<usize> {
 /// Écran désigné en ligne de commande, ou l'erreur à afficher.
 fn find(mons: &[display::Monitor], screens: &BTreeMap<String, store::Screen>, sel: &str) -> Res<display::Monitor> {
     let names: Vec<(String, String)> = mons.iter().map(|m| (m.name.clone(), screens.get(&m.key).map(|s| s.name.clone()).unwrap_or_default())).collect();
-    pick(&names, sel).map(|i| mons[i].clone()).ok_or_else(|| tr!("Écran « {sel} » introuvable", "Display “{sel}” not found"))
+    pick(&names, sel).map(|i| mons[i].clone()).ok_or_else(|| tr!("Écran « {sel} » introuvable", "Display “{sel}” not found", "找不到显示器「{sel}」"))
 }
 
 /// Règle la luminosité de l'écran désigné, ou de tous les écrans réglables, réglages liés
@@ -73,7 +73,7 @@ fn brightness(screens: &BTreeMap<String, store::Screen>, pct: u32, screen: Optio
         None => mons.into_iter().filter(|m| m.active && m.brightness.is_some()).collect(),
     };
     if targets.is_empty() {
-        return Err(t("Aucun écran ne permet de régler la luminosité", "No display supports brightness control").into());
+        return Err(t("Aucun écran ne permet de régler la luminosité", "No display supports brightness control", "没有显示器支持亮度调节").into());
     }
     for m in &targets {
         display::set_brightness(&m.key, pct)?;
@@ -82,8 +82,8 @@ fn brightness(screens: &BTreeMap<String, store::Screen>, pct: u32, screen: Optio
         }
     }
     Ok(match (screen, targets.as_slice()) {
-        (Some(_), [m]) => tr!("{} : luminosité {pct}{NNBSP}%", "{}: brightness {pct}%", m.name),
-        _ => tr!("Luminosité {pct}{NNBSP}%", "Brightness {pct}%"),
+        (Some(_), [m]) => tr!("{} : luminosité {pct}{NNBSP}%", "{}: brightness {pct}%", "{}：亮度 {pct}%", m.name),
+        _ => tr!("Luminosité {pct}{NNBSP}%", "Brightness {pct}%", "亮度 {pct}%"),
     })
 }
 
@@ -93,7 +93,7 @@ fn input(screens: &BTreeMap<String, store::Screen>, sel: &str) -> Res<(Level, St
     let pair = screens
         .get(&m.key)
         .and_then(|s| s.inputs)
-        .ok_or_else(|| tr!("{} : choisissez d'abord ses deux entrées dans la vue DDC/CI", "{}: pick its two inputs in the DDC/CI view first", m.name))?;
+        .ok_or_else(|| tr!("{} : choisissez d'abord ses deux entrées dans la vue DDC/CI", "{}: pick its two inputs in the DDC/CI view first", "{}：请先在 DDC/CI 页面选择两个输入源", m.name))?;
     Ok(switch_input(&m.key, pair))
 }
 
@@ -121,7 +121,7 @@ pub(crate) fn run(app: &AppHandle, cmd: Cmd) {
             match found {
                 Some(pid) => apply_profile(app, Src::Desktop, &pid),
                 None => {
-                    let e = tr!("Profil « {id} » introuvable", "Profile “{id}” not found");
+                    let e = tr!("Profil « {id} » introuvable", "Profile “{id}” not found", "找不到配置方案「{id}」");
                     note(app, Level::Error, Src::Desktop, &e);
                     Err(e)
                 }
@@ -156,7 +156,7 @@ pub(crate) fn alone(cmd: Cmd) {
         }
         Cmd::Input(sel) => input(&screens, &sel),
         Cmd::Off => {
-            journal::write(Level::Ok, src, t("Écrans éteints", "Displays turned off"));
+            journal::write(Level::Ok, src, t("Écrans éteints", "Displays turned off", "显示器已关闭"));
             return power_down(s.panel.off, s.panel.power, &screens, HWND_BROADCAST);
         }
         Cmd::Profile(_) | Cmd::Json => return,

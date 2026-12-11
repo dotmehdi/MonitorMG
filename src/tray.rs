@@ -95,7 +95,7 @@ fn refresh_tray(app: &AppHandle) {
 pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry>> {
     let mut menu = MenuBuilder::new(app);
     if d.profiles.is_empty() {
-        menu = menu.item(&MenuItemBuilder::with_id("open", t("Aucun profil enregistré", "No saved profiles")).enabled(false).build(app)?);
+        menu = menu.item(&MenuItemBuilder::with_id("open", t("Aucun profil enregistré", "No saved profiles", "暂无已保存的配置方案")).enabled(false).build(app)?);
     }
     for (id, name, hotkey, active) in &d.profiles {
         let item = || CheckMenuItemBuilder::with_id(format!("profile|{id}"), name).checked(*active);
@@ -107,26 +107,26 @@ pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry
     }
     if let Some(u) = &d.undo {
         let short: String = u.chars().take(48).collect();
-        menu = menu.separator().item(&MenuItemBuilder::with_id("undo", tr!("Annuler : {short}", "Undo: {short}")).build(app)?);
+        menu = menu.separator().item(&MenuItemBuilder::with_id("undo", tr!("Annuler : {short}", "Undo: {short}", "撤销：{short}")).build(app)?);
     }
     menu = menu.separator();
 
     let actives = d.mons.iter().filter(|m| m.active).count();
     for m in &d.mons {
         if !m.active {
-            menu = menu.item(&MenuItemBuilder::with_id(format!("on|{}", m.key), tr!("Activer {}", "Enable {}", m.name)).build(app)?);
+            menu = menu.item(&MenuItemBuilder::with_id(format!("on|{}", m.key), tr!("Activer {}", "Enable {}", "启用 {}", m.name)).build(app)?);
             continue;
         }
         let label = match &m.mirror_of {
-            Some(_) => tr!("{}\tdupliqué", "{}\tduplicated", m.name),
+            Some(_) => tr!("{}\tdupliqué", "{}\tduplicated", "{}\t复制模式", m.name),
             None => format!("{}\t{} × {} · {} Hz", m.name, m.w, m.h, m.hz),
         };
-        let mut res = SubmenuBuilder::new(app, t("Résolution", "Resolution"));
+        let mut res = SubmenuBuilder::new(app, t("Résolution", "Resolution", "分辨率"));
         for md in m.modes.iter().take(20) {
             let id = format!("res|{}|{}|{}", m.key, md.w, md.h);
             res = res.item(&CheckMenuItemBuilder::with_id(id, format!("{} × {}", md.w, md.h)).checked(md.w == m.w && md.h == m.h).build(app)?);
         }
-        let mut hz = SubmenuBuilder::new(app, t("Fréquence", "Refresh rate"));
+        let mut hz = SubmenuBuilder::new(app, t("Fréquence", "Refresh rate", "刷新率"));
         for r in m.modes.iter().find(|md| md.w == m.w && md.h == m.h).map(|md| md.rates.as_slice()).unwrap_or_default() {
             hz = hz.item(&CheckMenuItemBuilder::with_id(format!("hz|{}|{r}", m.key), format!("{r} Hz")).checked(*r == m.hz).build(app)?);
         }
@@ -134,25 +134,25 @@ pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry
         // Un menu natif ne peut pas contenir de curseur : des paliers, et un panneau
         // flottant pour le réglage fin.
         if let Some(cur) = m.brightness {
-            let mut b = SubmenuBuilder::new(app, tr!("Luminosité\t{cur}{NNBSP}%", "Brightness\t{cur}%"));
+            let mut b = SubmenuBuilder::new(app, tr!("Luminosité\t{cur}{NNBSP}%", "Brightness\t{cur}%", "亮度\t{cur}%"));
             for s in BRIGHTNESS_STEPS {
                 let id = format!("bright|{}|{s}", m.key);
-                b = b.item(&CheckMenuItemBuilder::with_id(id, tr!("{s}{NNBSP}%", "{s}%")).checked(s == cur).build(app)?);
+                b = b.item(&CheckMenuItemBuilder::with_id(id, tr!("{s}{NNBSP}%", "{s}%", "{s}%")).checked(s == cur).build(app)?);
             }
-            let fine = MenuItemBuilder::with_id(format!("slider|{}", m.key), t("Réglage précis…", "Fine-tune…")).build(app)?;
+            let fine = MenuItemBuilder::with_id(format!("slider|{}", m.key), t("Réglage précis…", "Fine-tune…", "微调…")).build(app)?;
             sub = sub.item(&b.separator().item(&fine).build()?).separator();
         }
         let sub = sub
             .item(&res.build()?)
             .item(&hz.build()?)
             .separator()
-            .item(&CheckMenuItemBuilder::with_id(format!("primary|{}", m.key), t("Écran principal", "Main display")).checked(m.primary).enabled(!m.primary).build(app)?)
-            .item(&MenuItemBuilder::with_id(format!("off|{}", m.key), t("Désactiver", "Disable")).enabled(actives > 1).build(app)?)
+            .item(&CheckMenuItemBuilder::with_id(format!("primary|{}", m.key), t("Écran principal", "Main display", "主显示器")).checked(m.primary).enabled(!m.primary).build(app)?)
+            .item(&MenuItemBuilder::with_id(format!("off|{}", m.key), t("Désactiver", "Disable", "停用")).enabled(actives > 1).build(app)?)
             .build()?;
         menu = menu.item(&sub);
     }
 
-    let off = || MenuItemBuilder::with_id("screens_off", t("Éteindre les écrans", "Turn displays off"));
+    let off = || MenuItemBuilder::with_id("screens_off", t("Éteindre les écrans", "Turn displays off", "关闭显示器"));
     // Aucun verrou ici : `build` attend le thread principal, qui peut attendre un verrou
     // (raccourci, fermeture de fenêtre). D'où `MenuData`, lu avant.
     let off = match &d.off_key {
@@ -160,55 +160,55 @@ pub(crate) fn tray_menu(app: &AppHandle, d: &MenuData) -> tauri::Result<Menu<Wry
         None => off().build(app)?,
     };
     if let Some((on, level, key)) = &d.night {
-        let toggle = || CheckMenuItemBuilder::with_id("night", t("Activé", "On")).checked(*on);
+        let toggle = || CheckMenuItemBuilder::with_id("night", t("Activé", "On", "开启")).checked(*on);
         let toggle = match key {
             Some(h) => toggle().accelerator(h).build(app).or_else(|_| toggle().build(app))?,
             None => toggle().build(app)?,
         };
-        let state = if *on { t("activé", "on") } else { t("désactivé", "off") };
-        let mut sub = SubmenuBuilder::new(app, tr!("Éclairage nocturne\t{state}", "Night light\t{state}"))
+        let state = if *on { t("activé", "on", "已开启") } else { t("désactivé", "off", "已关闭") };
+        let mut sub = SubmenuBuilder::new(app, tr!("Éclairage nocturne\t{state}", "Night light\t{state}", "夜间模式\t{state}"))
             .item(&toggle)
             .separator()
-            .item(&MenuItemBuilder::with_id("night_head", t("Intensité", "Strength")).enabled(false).build(app)?);
+            .item(&MenuItemBuilder::with_id("night_head", t("Intensité", "Strength", "强度")).enabled(false).build(app)?);
         for s in NIGHT_STEPS {
-            sub = sub.item(&CheckMenuItemBuilder::with_id(format!("night_level|{s}"), tr!("{s}{NNBSP}%", "{s}%")).checked(s == *level).build(app)?);
+            sub = sub.item(&CheckMenuItemBuilder::with_id(format!("night_level|{s}"), tr!("{s}{NNBSP}%", "{s}%", "{s}%")).checked(s == *level).build(app)?);
         }
-        let more = MenuItemBuilder::with_id("night_page", t("Autres réglages…", "More settings…")).build(app)?;
+        let more = MenuItemBuilder::with_id("night_page", t("Autres réglages…", "More settings…", "更多设置…")).build(app)?;
         menu = menu.separator().item(&sub.separator().item(&more).build()?);
     }
 
     let topo = d.topo;
     let mut proj = SubmenuBuilder::new(app, "Projection");
     for (kind, text) in [
-        ("extend", t("Étendre", "Extend")),
-        ("clone", t("Dupliquer", "Duplicate")),
-        ("internal", t("Écran du PC uniquement", "PC screen only")),
-        ("external", t("Deuxième écran uniquement", "Second screen only")),
+        ("extend", t("Étendre", "Extend", "扩展")),
+        ("clone", t("Dupliquer", "Duplicate", "复制")),
+        ("internal", t("Écran du PC uniquement", "PC screen only", "仅电脑屏幕")),
+        ("external", t("Deuxième écran uniquement", "Second screen only", "仅第二屏幕")),
     ] {
         proj = proj.item(&CheckMenuItemBuilder::with_id(format!("topo|{kind}"), text).checked(topo == Some(kind)).build(app)?);
     }
     menu.separator()
         .item(&proj.build()?)
-        .item(&MenuItemBuilder::with_id("identify", t("Identifier les écrans", "Identify displays")).build(app)?)
+        .item(&MenuItemBuilder::with_id("identify", t("Identifier les écrans", "Identify displays", "识别显示器")).build(app)?)
         .item(&off)
         .separator()
-        .item(&MenuItemBuilder::with_id("open", t("Ouvrir MonitorMG", "Open MonitorMG")).build(app)?)
-        .item(&MenuItemBuilder::with_id("quit", t("Quitter", "Quit")).build(app)?)
+        .item(&MenuItemBuilder::with_id("open", t("Ouvrir MonitorMG", "Open MonitorMG", "打开 MonitorMG")).build(app)?)
+        .item(&MenuItemBuilder::with_id("quit", t("Quitter", "Quit", "退出")).build(app)?)
         .build()
 }
 
 /// Action d'un élément du menu, sur un thread à part. Son identifiant dit quoi faire
 /// (`res|clé|largeur|hauteur`…) ; les erreurs restent visibles (`outcome`).
 pub(crate) fn menu_action(app: &AppHandle, id: &str) {
-    let mon = |key: &str| display::monitors().ok().and_then(|v| v.into_iter().find(|m| m.key == key)).ok_or(t("Écran introuvable", "Display not found").to_string());
+    let mon = |key: &str| display::monitors().ok().and_then(|v| v.into_iter().find(|m| m.key == key)).ok_or(t("Écran introuvable", "Display not found", "找不到显示器").to_string());
     let parts: Vec<&str> = id.split('|').collect();
     let r: Res<String> = match parts.as_slice() {
         ["profile", pid] => apply_profile(app, Src::Menu, pid),
         ["undo"] => undo_last(app, Src::Menu).map(|()| String::new()),
-        ["on", key] => from_menu(app, &tr!("{} activé", "{} enabled", display::name(key)), true, || display::set_enabled(key, true)),
-        ["off", key] => from_menu(app, &tr!("{} désactivé", "{} disabled", display::name(key)), true, || display::set_enabled(key, false)),
+        ["on", key] => from_menu(app, &tr!("{} activé", "{} enabled", "{} 已启用", display::name(key)), true, || display::set_enabled(key, true)),
+        ["off", key] => from_menu(app, &tr!("{} désactivé", "{} disabled", "{} 已停用", display::name(key)), true, || display::set_enabled(key, false)),
         ["primary", key] => {
-            from_menu(app, &tr!("{} devient l'écran principal", "{} is now the main display", display::name(key)), false, || display::set_primary(key))
+            from_menu(app, &tr!("{} devient l'écran principal", "{} is now the main display", "{} 已设为主显示器", display::name(key)), false, || display::set_primary(key))
         }
         ["res", key, w, h] => mon(key).and_then(|m| {
             let (w, h) = (w.parse().unwrap_or(m.w), h.parse().unwrap_or(m.h));
@@ -221,12 +221,12 @@ pub(crate) fn menu_action(app: &AppHandle, id: &str) {
             let hz = hz.parse().unwrap_or(m.hz);
             from_menu(app, &mode_label(&m.name, m.w, m.h, hz), true, || display::set_mode(key, m.w, m.h, hz))
         }),
-        ["topo", kind] => from_menu(app, &tr!("Projection : {}", "Projection: {}", topology_label(kind)), true, || display::set_topology(kind)),
+        ["topo", kind] => from_menu(app, &tr!("Projection : {}", "Projection: {}", "投影：{}", topology_label(kind)), true, || display::set_topology(kind)),
         ["bright", key, pct] => {
             let pct: u32 = pct.parse().unwrap_or(50);
             display::set_brightness(key, pct).map(|()| {
                 follow(app, key, pct);
-                note(app, Level::Ok, Src::Menu, &tr!("{} : luminosité {pct}{NNBSP}%", "{}: brightness {pct}%", display::name(key)));
+                note(app, Level::Ok, Src::Menu, &tr!("{} : luminosité {pct}{NNBSP}%", "{}: brightness {pct}%", "{}：亮度 {pct}%", display::name(key)));
                 changed(app);
                 String::new()
             })
@@ -239,7 +239,7 @@ pub(crate) fn menu_action(app: &AppHandle, id: &str) {
         ["night_level", pct] => {
             let pct: u32 = pct.parse().unwrap_or(50);
             nightlight::set_strength(pct).map(|()| {
-                note(app, Level::Ok, Src::Menu, &tr!("Éclairage nocturne : intensité {pct}{NNBSP}%", "Night light: strength {pct}%"));
+                note(app, Level::Ok, Src::Menu, &tr!("Éclairage nocturne : intensité {pct}{NNBSP}%", "Night light: strength {pct}%", "夜间模式：强度 {pct}%"));
                 String::new()
             })
         }
@@ -257,7 +257,7 @@ pub(crate) fn menu_action(app: &AppHandle, id: &str) {
             return;
         }
         ["quit"] => {
-            journal::write(Level::Info, Src::System.label(), t("MonitorMG fermé", "MonitorMG closed"));
+            journal::write(Level::Info, Src::System.label(), t("MonitorMG fermé", "MonitorMG closed", "MonitorMG 已关闭"));
             app.exit(0);
             return;
         }

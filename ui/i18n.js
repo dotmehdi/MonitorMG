@@ -1,8 +1,8 @@
 "use strict";
 // Traductions. Le texte français sert de clé ; window.LANG est posé par le backend
-// selon la langue de Windows (français si Windows est en français, anglais sinon).
-const LANG = window.LANG === "en" ? "en" : "fr";
-const LOCALE = LANG === "fr" ? "fr-FR" : /^en\b/.test(navigator.language) ? navigator.language : "en-US";
+// selon la langue de Windows : français, chinois simplifié (ZH_CN, ui/zh-CN.js), anglais sinon.
+const LANG = window.LANG === "zh-CN" ? "zh-CN" : window.LANG === "en" ? "en" : "fr";
+const LOCALE = LANG === "zh-CN" ? "zh-CN" : LANG === "fr" ? "fr-FR" : /^en\b/.test(navigator.language) ? navigator.language : "en-US";
 
 const EN = {
   // index.html
@@ -592,24 +592,25 @@ const EN = {
 };
 
 // « Annuler » veut dire Undo dans l'activité et Cancel dans les dialogues.
-const CANCEL = LANG === "en" ? "Cancel" : "Annuler";
+const messages = LANG === "zh-CN" ? ZH_CN : LANG === "en" ? EN : null;
+const CANCEL = LANG === "zh-CN" ? "取消" : LANG === "en" ? "Cancel" : "Annuler";
 
 /** Traduit un texte français ; {0}, {1}… reçoivent les arguments. */
 function t(fr, ...args) {
-  const s = (LANG === "en" && EN[fr]) || fr;
+  const s = messages?.[fr] || fr;
   return args.length ? s.replace(/\{(\d)\}/g, (_, i) => args[i]) : s;
 }
 
 // Textes de la page : nœuds texte, title et aria-label dont le contenu est une clé.
 document.documentElement.lang = LANG;
-if (LANG === "en") {
+if (messages) {
   document.title = t(document.title);
   const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let n = walk.nextNode(); n; n = walk.nextNode()) {
     const k = n.data.trim();
-    if (EN[k]) n.data = n.data.replace(k, EN[k]);
+    if (messages[k]) n.data = n.data.replace(k, messages[k]);
   }
-  for (const e of document.querySelectorAll("[title], [aria-label]")) {
-    for (const a of ["title", "aria-label"]) if (EN[e.getAttribute(a)]) e.setAttribute(a, EN[e.getAttribute(a)]);
+  for (const e of document.querySelectorAll("[title], [aria-label], [placeholder]")) {
+    for (const a of ["title", "aria-label", "placeholder"]) if (messages[e.getAttribute(a)]) e.setAttribute(a, messages[e.getAttribute(a)]);
   }
 }

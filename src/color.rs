@@ -110,7 +110,7 @@ pub fn current(adapter: LUID, source: u32, hdr: bool) -> Option<String> {
 /// réglé sur « utiliser mes paramètres » : MonitorMG l'y met, comme la case du panneau
 /// Gestion des couleurs.
 pub fn assign(o: &Output, name: &str) -> Res<()> {
-    let a = api().ok_or(t("Windows ne gère pas les profils de couleur par écran", "Windows doesn't manage color profiles per display"))?;
+    let a = api().ok_or(t("Windows ne gère pas les profils de couleur par écran", "Windows doesn't manage color profiles per display", "此 Windows 版本不支持按显示器设置颜色配置文件"))?;
     let profile = HSTRING::from(name);
     unsafe {
         if !WcsSetUsePerUserProfiles(&HSTRING::from(o.device.as_str()), MONITOR, true).as_bool() {

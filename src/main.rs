@@ -10,11 +10,15 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-/// Texte formaté dans la langue de l'interface : `tr!("français {x}", "English {x}")`.
+/// Texte formaté dans la langue de l'interface : `tr!("français {x}", "English {x}", "中文 {x}")`.
 /// Pour un texte fixe : `store::t`.
 macro_rules! tr {
-    ($fr:literal, $en:literal $(, $a:expr)* $(,)?) => {
-        if $crate::store::english() { format!($en $(, $a)*) } else { format!($fr $(, $a)*) }
+    ($fr:literal, $en:literal, $zh:literal $(, $a:expr)* $(,)?) => {
+        match $crate::store::language() {
+            $crate::store::Language::English => format!($en $(, $a)*),
+            $crate::store::Language::French => format!($fr $(, $a)*),
+            $crate::store::Language::Chinese => format!($zh $(, $a)*),
+        }
     };
 }
 
@@ -91,17 +95,17 @@ impl Src {
     /// Nom de la source dans la vue Activité et le journal.
     fn label(self) -> &'static str {
         match self {
-            Src::Window => t("Fenêtre", "Window"),
-            Src::Panel => t("Panneau", "Panel"),
-            Src::Menu => "Menu",
-            Src::Hotkey => t("Raccourci", "Shortcut"),
-            Src::Plug => t("Branchement", "Connection"),
-            Src::Desktop => t("Bureau", "Desktop"),
-            Src::System => t("Système", "System"),
-            Src::Schedule => t("Planification", "Schedule"),
-            Src::Power => t("Alimentation", "Power"),
-            Src::Program => t("Programme", "Program"),
-            Src::Command => t("Commande", "Command"),
+            Src::Window => t("Fenêtre", "Window", "主窗口"),
+            Src::Panel => t("Panneau", "Panel", "托盘面板"),
+            Src::Menu => t("Menu", "Menu", "菜单"),
+            Src::Hotkey => t("Raccourci", "Shortcut", "快捷键"),
+            Src::Plug => t("Branchement", "Connection", "连接"),
+            Src::Desktop => t("Bureau", "Desktop", "桌面"),
+            Src::System => t("Système", "System", "系统"),
+            Src::Schedule => t("Planification", "Schedule", "计划"),
+            Src::Power => t("Alimentation", "Power", "电源"),
+            Src::Program => t("Programme", "Program", "程序"),
+            Src::Command => t("Commande", "Command", "命令"),
         }
     }
 
@@ -276,19 +280,19 @@ async fn state(app: AppHandle) -> Res<View> {
 
 #[tauri::command]
 async fn set_enabled(app: AppHandle, key: String, on: bool) -> Res<()> {
-    let what = format!("{} {}", display::name(&key), if on { t("activé", "enabled") } else { t("désactivé", "disabled") });
+    let what = format!("{} {}", display::name(&key), if on { t("activé", "enabled", "已启用") } else { t("désactivé", "disabled", "已停用") });
     from_window(&app, &what, true, || display::set_enabled(&key, on))
 }
 
 #[tauri::command]
 async fn set_primary(app: AppHandle, key: String) -> Res<()> {
-    let what = tr!("{} devient l'écran principal", "{} is now the main display", display::name(&key));
+    let what = tr!("{} devient l'écran principal", "{} is now the main display", "{} 已设为主显示器", display::name(&key));
     from_window(&app, &what, false, || display::set_primary(&key))
 }
 
 #[tauri::command]
 async fn set_positions(app: AppHandle, list: Vec<(String, i32, i32)>) -> Res<()> {
-    from_window(&app, t("Disposition modifiée", "Layout changed"), false, || display::set_positions(&list))
+    from_window(&app, t("Disposition modifiée", "Layout changed", "布局已更改"), false, || display::set_positions(&list))
 }
 
 #[tauri::command]
@@ -299,24 +303,24 @@ async fn set_mode(app: AppHandle, key: String, w: u32, h: u32, hz: u32) -> Res<(
 #[tauri::command]
 async fn set_rotation(app: AppHandle, key: String, deg: u32) -> Res<()> {
     let label = match deg {
-        90 => "portrait",
-        180 => t("paysage retourné", "landscape (flipped)"),
-        270 => t("portrait retourné", "portrait (flipped)"),
-        _ => t("paysage", "landscape"),
+        90 => t("portrait", "portrait", "纵向"),
+        180 => t("paysage retourné", "landscape (flipped)", "横向（翻转）"),
+        270 => t("portrait retourné", "portrait (flipped)", "纵向（翻转）"),
+        _ => t("paysage", "landscape", "横向"),
     };
-    let what = tr!("{} : orientation {label}", "{}: orientation {label}", display::name(&key));
+    let what = tr!("{} : orientation {label}", "{}: orientation {label}", "{}：方向为{label}", display::name(&key));
     from_window(&app, &what, true, || display::set_rotation(&key, deg))
 }
 
 #[tauri::command]
 async fn set_scale(app: AppHandle, key: String, pct: u32) -> Res<()> {
-    let what = tr!("{} : mise à l'échelle {pct}{NNBSP}%", "{}: scale {pct}%", display::name(&key));
+    let what = tr!("{} : mise à l'échelle {pct}{NNBSP}%", "{}: scale {pct}%", "{}：缩放 {pct}%", display::name(&key));
     from_window(&app, &what, false, || display::set_scale(&key, pct))
 }
 
 #[tauri::command]
 async fn set_hdr(app: AppHandle, key: String, on: bool) -> Res<()> {
-    let what = tr!("{} : HDR {}", "{}: HDR {}", display::name(&key), if on { t("activé", "on") } else { t("désactivé", "off") });
+    let what = tr!("{} : HDR {}", "{}: HDR {}", "{}：HDR {}", display::name(&key), if on { t("activé", "on", "已开启") } else { t("désactivé", "off", "已关闭") });
     from_window(&app, &what, false, || display::set_hdr(&key, on))
 }
 
@@ -328,15 +332,15 @@ async fn set_hdr(app: AppHandle, key: String, on: bool) -> Res<()> {
 async fn set_color_profile(app: AppHandle, key: String, name: Option<String>) -> Res<()> {
     let screen = display::name(&key);
     let what = match &name {
-        Some(n) => tr!("{screen} : profil de couleur « {n} »", "{screen}: color profile “{n}”"),
-        None => tr!("{screen} : profil de couleur laissé à Windows", "{screen}: color profile left to Windows"),
+        Some(n) => tr!("{screen} : profil de couleur « {n} »", "{screen}: color profile “{n}”", "{screen}：颜色配置文件「{n}」"),
+        None => tr!("{screen} : profil de couleur laissé à Windows", "{screen}: color profile left to Windows", "{screen}：颜色配置文件交由 Windows 决定"),
     };
     let r = (|| {
-        let o = display::outputs()?.into_iter().find(|o| o.key == key).ok_or(t("Écran introuvable", "Display not found"))?;
+        let o = display::outputs()?.into_iter().find(|o| o.key == key).ok_or(t("Écran introuvable", "Display not found", "找不到显示器"))?;
         if let Some(n) = &name {
             // Le nom vient de l'interface : seulement un profil d'écran installé.
             if !color::installed().contains(n) {
-                return Err(t("Ce profil de couleur n'est pas installé", "This color profile isn't installed").into());
+                return Err(t("Ce profil de couleur n'est pas installé", "This color profile isn't installed", "此颜色配置文件未安装").into());
             }
             color::assign(&o, n)?;
         }
@@ -349,7 +353,7 @@ async fn set_color_profile(app: AppHandle, key: String, name: Option<String>) ->
     })();
     match &r {
         Ok(()) => note(&app, Level::Ok, Src::Window, &what),
-        Err(e) => note(&app, Level::Error, Src::Window, &tr!("{what} : échec. {e}", "{what}: failed. {e}")),
+        Err(e) => note(&app, Level::Error, Src::Window, &tr!("{what} : échec. {e}", "{what}: failed. {e}", "{what}失败。{e}")),
     }
     changed(&app);
     r
@@ -407,11 +411,11 @@ async fn ddc_values(app: AppHandle, key: String) -> Res<Vec<DdcValue>> {
 async fn ddc_set(app: AppHandle, key: String, code: u8, value: u32) -> Res<()> {
     let sc = store(&app).screen(&key).cloned().unwrap_or_default();
     if !sc.features.iter().any(|f| f.code == code) {
-        return Err(t("Ce réglage n'est pas activé pour cet écran", "This control isn't enabled for this display").into());
+        return Err(t("Ce réglage n'est pas activé pour cet écran", "This control isn't enabled for this display", "此显示器未启用该控件").into());
     }
     if sc.discrete(code) || code == display::VCP_POWER {
         if !sc.allows(code, value) {
-            return Err(t("L'écran n'annonce pas cette valeur", "The display doesn't offer this value").into());
+            return Err(t("L'écran n'annonce pas cette valeur", "The display doesn't offer this value", "此显示器不支持该值").into());
         }
         Ok(display::vcp_set(&key, code, value)?)
     } else {
@@ -435,17 +439,17 @@ async fn ddc_power(app: AppHandle, key: String, on: Option<bool>) -> Res<u32> {
     let name = display::name(&key);
     if on {
         display::vcp_set(&key, display::VCP_POWER, 1)?;
-        note(&app, Level::Ok, Src::Panel, &tr!("{name} allumé", "{name} turned on"));
+        note(&app, Level::Ok, Src::Panel, &tr!("{name} allumé", "{name} turned on", "{name} 已开启"));
         return Ok(1);
     }
     // Seules les valeurs que l'écran annonce (le BenQ EW3270U n'a pas de veille).
     let values: Vec<u32> = signal.values().iter().copied().filter(|&v| sc.allows(display::VCP_POWER, v)).collect();
-    let first = *values.first().ok_or(t("L'écran n'annonce pas ce signal d'extinction", "The display doesn't offer this power-off signal"))?;
+    let first = *values.first().ok_or(t("L'écran n'annonce pas ce signal d'extinction", "The display doesn't offer this power-off signal", "此显示器不支持该关屏信号"))?;
     display::vcp_set(&key, display::VCP_POWER, first)?;
     for &v in &values[1..] {
         let _ = display::vcp_set(&key, display::VCP_POWER, v);
     }
-    note(&app, Level::Ok, Src::Panel, &tr!("{name} éteint", "{name} turned off"));
+    note(&app, Level::Ok, Src::Panel, &tr!("{name} éteint", "{name} turned off", "{name} 已关闭"));
     Ok(first)
 }
 
@@ -494,7 +498,7 @@ async fn open_main(app: AppHandle, view: Option<String>) {
 /// Le panneau prend la hauteur de son contenu, ancré contre la barre des tâches.
 #[tauri::command]
 async fn flyout_fit(window: WebviewWindow, h: f64) -> Res<()> {
-    let mon = window.current_monitor().ok().flatten().ok_or(t("Écran introuvable", "Display not found"))?;
+    let mon = window.current_monitor().ok().flatten().ok_or(t("Écran introuvable", "Display not found", "找不到显示器"))?;
     let (wa, sf) = (mon.work_area(), mon.scale_factor());
     let h = h.clamp(120.0, wa.size.height as f64 / sf);
     let size = PhysicalSize::new((FLYOUT_W * sf) as u32, (h * sf) as u32);
@@ -504,7 +508,7 @@ async fn flyout_fit(window: WebviewWindow, h: f64) -> Res<()> {
 
 #[tauri::command]
 async fn set_topology(app: AppHandle, kind: String) -> Res<()> {
-    from_window(&app, &tr!("Projection : {}", "Projection: {}", topology_label(&kind)), true, || display::set_topology(&kind))
+    from_window(&app, &tr!("Projection : {}", "Projection: {}", "投影：{}", topology_label(&kind)), true, || display::set_topology(&kind))
 }
 
 #[tauri::command]
@@ -566,7 +570,7 @@ async fn profile_save(app: AppHandle, name: String) -> Res<String> {
         s.profiles.push(p);
         Ok(())
     })?;
-    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » enregistré", "Profile “{name}” saved"));
+    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » enregistré", "Profile “{name}” saved", "已保存配置方案「{name}」"));
     changed(&app);
     Ok(id)
 }
@@ -585,7 +589,7 @@ async fn profile_update(app: AppHandle, id: String) -> Res<()> {
         (p.sig, p.tiles, p.snap, p.screens, p.windows) = (fresh.sig, fresh.tiles, fresh.snap, fresh.screens, fresh.windows);
         Ok(())
     })?;
-    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » remplacé par l'affichage actuel", "Profile “{name}” replaced with the current setup"));
+    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » remplacé par l'affichage actuel", "Profile “{name}” replaced with the current setup", "已用当前布局替换「{name}」"));
     changed(&app);
     Ok(())
 }
@@ -594,7 +598,7 @@ async fn profile_update(app: AppHandle, id: String) -> Res<()> {
 async fn profile_rename(app: AppHandle, id: String, name: String) -> Res<()> {
     let name = clean_name(&name)?;
     let old = save_with(&app, |s| Ok(std::mem::replace(&mut s.get_mut(&id)?.name, name.clone())))?;
-    note(&app, Level::Ok, Src::Window, &tr!("Profil « {old} » renommé « {name} »", "Profile “{old}” renamed “{name}”"));
+    note(&app, Level::Ok, Src::Window, &tr!("Profil « {old} » renommé « {name} »", "Profile “{old}” renamed “{name}”", "已将「{old}」重命名为「{name}」"));
     changed(&app);
     Ok(())
 }
@@ -607,7 +611,7 @@ async fn profile_delete(app: AppHandle, id: String) -> Res<()> {
         Ok(name)
     })?;
     register_hotkeys(&app);
-    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » supprimé", "Profile “{name}” deleted"));
+    note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » supprimé", "Profile “{name}” deleted", "已删除配置方案「{name}」"));
     changed(&app);
     Ok(())
 }
@@ -615,7 +619,7 @@ async fn profile_delete(app: AppHandle, id: String) -> Res<()> {
 #[tauri::command]
 async fn profile_move(app: AppHandle, id: String, to: usize) -> Res<()> {
     save_with(&app, |s| {
-        let from = s.profiles.iter().position(|p| p.id == id).ok_or(t("Profil introuvable", "Profile not found"))?;
+        let from = s.profiles.iter().position(|p| p.id == id).ok_or(t("Profil introuvable", "Profile not found", "找不到配置方案"))?;
         let p = s.profiles.remove(from);
         let to = to.min(s.profiles.len());
         s.profiles.insert(to, p);
@@ -635,8 +639,8 @@ async fn profile_hotkey(app: AppHandle, id: String, hotkey: Option<String>) -> R
     assign_hotkey(&app, &id, hotkey.clone())?;
     let name = store(&app).get_mut(&id)?.name.clone();
     let what = match &hotkey {
-        Some(h) => tr!("Raccourci {h} attribué au profil « {name} »", "Shortcut {h} assigned to profile “{name}”"),
-        None => tr!("Raccourci du profil « {name} » retiré", "Shortcut removed from profile “{name}”"),
+        Some(h) => tr!("Raccourci {h} attribué au profil « {name} »", "Shortcut {h} assigned to profile “{name}”", "已将快捷键 {h} 分配给「{name}」"),
+        None => tr!("Raccourci du profil « {name} » retiré", "Shortcut removed from profile “{name}”", "已移除「{name}」的快捷键"),
     };
     note(&app, Level::Ok, Src::Window, &what);
     changed(&app);
@@ -648,16 +652,16 @@ async fn profile_hotkey(app: AppHandle, id: String, hotkey: Option<String>) -> R
 #[tauri::command]
 async fn action_hotkey(app: AppHandle, action: String, hotkey: Option<String>) -> Res<()> {
     let label = match action.as_str() {
-        OFF => t("l'extinction des écrans", "turning displays off"),
-        UP => t("la hausse de luminosité", "brightness up"),
-        DOWN => t("la baisse de luminosité", "brightness down"),
-        NIGHT => t("l'éclairage nocturne", "night light"),
-        _ => return Err(t("Action inconnue", "Unknown action").into()),
+        OFF => t("l'extinction des écrans", "turning displays off", "关闭显示器"),
+        UP => t("la hausse de luminosité", "brightness up", "调高亮度"),
+        DOWN => t("la baisse de luminosité", "brightness down", "调低亮度"),
+        NIGHT => t("l'éclairage nocturne", "night light", "夜间模式"),
+        _ => return Err(t("Action inconnue", "Unknown action", "未知操作").into()),
     };
     assign_hotkey(&app, &action, hotkey.clone())?;
     let what = match &hotkey {
-        Some(h) => tr!("Raccourci {h} attribué à {label}", "Shortcut {h} assigned to {label}"),
-        None => tr!("Raccourci de {label} retiré", "Shortcut for {label} removed"),
+        Some(h) => tr!("Raccourci {h} attribué à {label}", "Shortcut {h} assigned to {label}", "已将快捷键 {h} 分配给{label}"),
+        None => tr!("Raccourci de {label} retiré", "Shortcut for {label} removed", "已移除{label}的快捷键"),
     };
     note(&app, Level::Ok, Src::Window, &what);
     changed(&app);
@@ -669,7 +673,7 @@ async fn profile_auto(app: AppHandle, id: String, on: bool) -> Res<()> {
     save_with(&app, |s| {
         let p = s.get_mut(&id)?;
         if on && p.screens.is_empty() {
-            return Err(t("Profil trop ancien : remplacez-le d'abord par l'affichage actuel", "Profile too old. Replace it with the current setup first").into());
+            return Err(t("Profil trop ancien : remplacez-le d'abord par l'affichage actuel", "Profile too old. Replace it with the current setup first", "此方案版本过旧，请先用当前布局替换").into());
         }
         p.auto = on;
         Ok(())
@@ -686,7 +690,7 @@ async fn profile_triggers(app: AppHandle, id: String, triggers: store::Triggers)
         p.triggers = triggers.checked();
         Ok(p.name.clone())
     })?;
-    note(&app, Level::Ok, Src::Window, &tr!("Déclencheurs du profil « {name} » modifiés", "Triggers of profile “{name}” changed"));
+    note(&app, Level::Ok, Src::Window, &tr!("Déclencheurs du profil « {name} » modifiés", "Triggers of profile “{name}” changed", "已更改「{name}」的触发条件"));
     changed(&app);
     Ok(())
 }
@@ -768,13 +772,13 @@ async fn night_strength(pct: u32) -> Res<()> {
 #[tauri::command]
 async fn night_schedule(app: AppHandle, on: bool, sun: bool, start: u32, end: u32) -> Res<()> {
     if start >= 1440 || end >= 1440 {
-        return Err(t("Heure invalide", "Invalid time").into());
+        return Err(t("Heure invalide", "Invalid time", "时间无效").into());
     }
     nightlight::set_schedule(on, sun, start, end)?;
     let what = match (on, sun) {
-        (false, _) => t("Planification de l'éclairage nocturne désactivée", "Night light schedule turned off").to_string(),
-        (true, true) => t("Éclairage nocturne planifié du coucher au lever du soleil", "Night light scheduled from sunset to sunrise").into(),
-        (true, false) => tr!("Éclairage nocturne planifié de {} à {}", "Night light scheduled from {} to {}", hhmm(start), hhmm(end)),
+        (false, _) => t("Planification de l'éclairage nocturne désactivée", "Night light schedule turned off", "已关闭夜间模式计划").to_string(),
+        (true, true) => t("Éclairage nocturne planifié du coucher au lever du soleil", "Night light scheduled from sunset to sunrise", "已设为从日落到日出开启夜间模式").into(),
+        (true, false) => tr!("Éclairage nocturne planifié de {} à {}", "Night light scheduled from {} to {}", "夜间模式已设为从 {} 到 {}", hhmm(start), hhmm(end)),
     };
     note(&app, Level::Ok, Src::Window, &what);
     Ok(())
@@ -788,13 +792,13 @@ async fn windows_settings(page: String) -> Res<()> {
         "nightlight" => (w!("ms-settings:nightlight"), PCWSTR::null()),
         "power" => (w!("ms-settings:powersleep"), PCWSTR::null()),
         "screensaver" => (w!("control.exe"), w!("desk.cpl,,@screensaver")),
-        _ => return Err(t("Page inconnue", "Unknown page").into()),
+        _ => return Err(t("Page inconnue", "Unknown page", "未知页面").into()),
     };
     let r = unsafe { windows::Win32::UI::Shell::ShellExecuteW(None, w!("open"), file, params, PCWSTR::null(), SW_SHOWNORMAL) };
     // ShellExecute renvoie une valeur supérieure à 32 quand il réussit.
     match r.0 as usize > 32 {
         true => Ok(()),
-        false => Err(t("Impossible d'ouvrir les paramètres de Windows", "Can't open Windows Settings").into()),
+        false => Err(t("Impossible d'ouvrir les paramètres de Windows", "Can't open Windows Settings", "无法打开 Windows 设置").into()),
     }
 }
 
@@ -830,7 +834,7 @@ async fn saver_active(app: AppHandle, on: bool) -> Res<()> {
     } else {
         saver::set_path(None)?;
     }
-    note(&app, Level::Ok, Src::Window, if on { t("Économiseur d'écran activé", "Screen saver turned on") } else { t("Économiseur d'écran désactivé", "Screen saver turned off") });
+    note(&app, Level::Ok, Src::Window, if on { t("Économiseur d'écran activé", "Screen saver turned on", "已开启屏幕保护程序") } else { t("Économiseur d'écran désactivé", "Screen saver turned off", "已关闭屏幕保护程序") });
     Ok(())
 }
 
@@ -847,7 +851,7 @@ async fn saver_choose(app: AppHandle, choice: String) -> Res<()> {
         st.saver.chosen = choice.clone();
         Ok(())
     })?;
-    note(&app, Level::Ok, Src::Window, &tr!("Économiseur d'écran : {}", "Screen saver: {}", saver::name_of(&choice, &s)));
+    note(&app, Level::Ok, Src::Window, &tr!("Économiseur d'écran : {}", "Screen saver: {}", "屏幕保护程序：{}", saver::name_of(&choice, &s)));
     Ok(())
 }
 
@@ -855,7 +859,7 @@ async fn saver_choose(app: AppHandle, choice: String) -> Res<()> {
 #[tauri::command]
 async fn saver_timeout(app: AppHandle, secs: u32) -> Res<()> {
     saver::set_timeout(secs)?;
-    note(&app, Level::Ok, Src::Window, &tr!("Économiseur d'écran après {}", "Screen saver after {}", power::duration(secs.clamp(60, 24 * 3600))));
+    note(&app, Level::Ok, Src::Window, &tr!("Économiseur d'écran après {}", "Screen saver after {}", "空闲 {} 后启动屏幕保护程序", power::duration(secs.clamp(60, 24 * 3600))));
     Ok(())
 }
 
@@ -864,8 +868,8 @@ async fn saver_timeout(app: AppHandle, secs: u32) -> Res<()> {
 async fn saver_secure(app: AppHandle, on: bool) -> Res<()> {
     saver::set_secure(on)?;
     let what = match on {
-        true => t("Écran de connexion à la sortie de l'économiseur d'écran", "Sign-in screen when the screen saver ends"),
-        false => t("Plus d'écran de connexion à la sortie de l'économiseur d'écran", "No sign-in screen when the screen saver ends"),
+        true => t("Écran de connexion à la sortie de l'économiseur d'écran", "Sign-in screen when the screen saver ends", "屏保结束时显示登录屏幕"),
+        false => t("Plus d'écran de connexion à la sortie de l'économiseur d'écran", "No sign-in screen when the screen saver ends", "屏保结束时不显示登录屏幕"),
     };
     note(&app, Level::Ok, Src::Window, what);
     Ok(())
@@ -901,7 +905,7 @@ async fn saver_configure(app: AppHandle, choice: String) -> Res<()> {
 #[tauri::command]
 async fn saver_import(app: AppHandle, request: tauri::ipc::Request<'_>) -> Res<String> {
     let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
-        return Err(t("Fichier illisible", "Unreadable file").into());
+        return Err(t("Fichier illisible", "Unreadable file", "无法读取文件").into());
     };
     let name = request.headers().get("x-file").and_then(|v| v.to_str().ok()).map(saver::unescape).unwrap_or_default();
     let item = saver::import(&name, bytes)?;
@@ -910,7 +914,7 @@ async fn saver_import(app: AppHandle, request: tauri::ipc::Request<'_>) -> Res<S
         s.saver.library.push(item);
         Ok(())
     })?;
-    note(&app, Level::Ok, Src::Window, &tr!("Économiseur « {shown} » ajouté à la bibliothèque", "Screen saver “{shown}” added to the library"));
+    note(&app, Level::Ok, Src::Window, &tr!("Économiseur « {shown} » ajouté à la bibliothèque", "Screen saver “{shown}” added to the library", "已将屏幕保护程序「{shown}」添加到库中"));
     Ok(id)
 }
 
@@ -920,13 +924,13 @@ async fn saver_edit(app: AppHandle, id: String, name: String, author: String, ur
     let clean = |s: &str, n: usize| s.trim().chars().filter(|c| !c.is_control()).take(n).collect::<String>();
     let (name, author, url) = (clean(&name, 60), clean(&author, 80), clean(&url, 200));
     if name.is_empty() {
-        return Err(t("Donnez-lui un nom", "Give it a name").into());
+        return Err(t("Donnez-lui un nom", "Give it a name", "请输入名称").into());
     }
     if !url.is_empty() && !url.starts_with("https://") && !url.starts_with("http://") {
-        return Err(t("L'adresse doit commencer par https://", "The address must start with https://").into());
+        return Err(t("L'adresse doit commencer par https://", "The address must start with https://", "地址必须以 https:// 开头").into());
     }
     save_with(&app, |s| {
-        let item = s.saver.library.iter_mut().find(|i| i.id == id).ok_or(t("Économiseur introuvable", "Screen saver not found"))?;
+        let item = s.saver.library.iter_mut().find(|i| i.id == id).ok_or(t("Économiseur introuvable", "Screen saver not found", "找不到屏幕保护程序"))?;
         (item.name, item.author, item.url) = (name, author, url);
         Ok(())
     })
@@ -937,17 +941,17 @@ async fn saver_edit(app: AppHandle, id: String, name: String, author: String, ur
 async fn saver_remove(app: AppHandle, id: String) -> Res<()> {
     let s = store(&app).saver.clone();
     if saver::view(&s).current == format!("user:{id}") {
-        return Err(t("C'est l'économiseur de Windows : choisissez-en d'abord un autre", "It's the Windows screen saver: choose another one first").into());
+        return Err(t("C'est l'économiseur de Windows : choisissez-en d'abord un autre", "It's the Windows screen saver: choose another one first", "Windows 正在使用此屏保，请先选择其他屏保").into());
     }
     let item = save_with(&app, |st| {
-        let at = st.saver.library.iter().position(|i| i.id == id).ok_or(t("Économiseur introuvable", "Screen saver not found"))?;
+        let at = st.saver.library.iter().position(|i| i.id == id).ok_or(t("Économiseur introuvable", "Screen saver not found", "找不到屏幕保护程序"))?;
         if st.saver.chosen == format!("user:{id}") {
             st.saver.chosen.clear();
         }
         Ok(st.saver.library.remove(at))
     })?;
     saver::delete_file(&item);
-    note(&app, Level::Ok, Src::Window, &tr!("Économiseur « {} » retiré de la bibliothèque", "Screen saver “{}” removed from the library", item.name));
+    note(&app, Level::Ok, Src::Window, &tr!("Économiseur « {} » retiré de la bibliothèque", "Screen saver “{}” removed from the library", "已从库中移除屏幕保护程序「{}」", item.name));
     Ok(())
 }
 
@@ -978,8 +982,8 @@ async fn input_hotkey(app: AppHandle, key: String, hotkey: Option<String>) -> Re
     assign_hotkey(&app, &format!("{INPUT}{key}"), hotkey.clone())?;
     let name = display::name(&key);
     let what = match &hotkey {
-        Some(h) => tr!("Raccourci {h} attribué au changement d'entrée de {name}", "Shortcut {h} assigned to switching the input of {name}"),
-        None => tr!("Raccourci de changement d'entrée de {name} retiré", "Input shortcut removed from {name}"),
+        Some(h) => tr!("Raccourci {h} attribué au changement d'entrée de {name}", "Shortcut {h} assigned to switching the input of {name}", "已将快捷键 {h} 分配给 {name} 的输入源切换"),
+        None => tr!("Raccourci de changement d'entrée de {name} retiré", "Input shortcut removed from {name}", "已移除 {name} 的输入源快捷键"),
     };
     note(&app, Level::Ok, Src::Window, &what);
     changed(&app);
@@ -989,7 +993,7 @@ async fn input_hotkey(app: AppHandle, key: String, hotkey: Option<String>) -> Re
 #[tauri::command]
 async fn profile_include(app: AppHandle, id: String, setting: String, on: bool) -> Res<()> {
     if !store::EXTRAS.contains(&setting.as_str()) {
-        return Err(t("Réglage inconnu", "Unknown setting").into());
+        return Err(t("Réglage inconnu", "Unknown setting", "未知设置").into());
     }
     save_with(&app, |s| {
         let p = s.get_mut(&id)?;
@@ -1008,7 +1012,7 @@ async fn profile_include(app: AppHandle, id: String, setting: String, on: bool) 
 async fn profile_shortcut(app: AppHandle, id: String) -> Res<String> {
     let p = store(&app).get_mut(&id)?.clone();
     let path = store::desktop_shortcut(&p)?;
-    note(&app, Level::Ok, Src::Window, &tr!("Raccourci du profil « {} » créé sur le bureau", "Desktop shortcut created for profile “{}”", p.name));
+    note(&app, Level::Ok, Src::Window, &tr!("Raccourci du profil « {} » créé sur le bureau", "Desktop shortcut created for profile “{}”", "已为「{}」创建桌面快捷方式", p.name));
     Ok(path)
 }
 
@@ -1021,7 +1025,7 @@ async fn set_autostart(app: AppHandle, on: bool) -> Res<()> {
 #[tauri::command]
 async fn set_tray_icon(app: AppHandle, name: String) -> Res<()> {
     if !TRAY_ICONS.iter().any(|i| i.0 == name) {
-        return Err(t("Icône inconnue", "Unknown icon").into());
+        return Err(t("Icône inconnue", "Unknown icon", "未知图标").into());
     }
     save_with(&app, |s| {
         s.tray = name;
@@ -1073,7 +1077,7 @@ fn save_with<T>(app: &AppHandle, f: impl FnOnce(&mut store::Store) -> Res<T>) ->
 
 /// « AORUS FO32U2 : 3840 × 2160 à 200 Hz », pour le journal.
 fn mode_label(name: &str, w: u32, h: u32, hz: u32) -> String {
-    tr!("{name} : {w} × {h} à {hz} Hz", "{name}: {w} × {h} at {hz} Hz")
+    tr!("{name} : {w} × {h} à {hz} Hz", "{name}: {w} × {h} at {hz} Hz", "{name}：{w} × {h}，{hz} Hz")
 }
 
 /// Applique les préférences DDC/CI et l'attente de WMI au moteur d'affichage.
@@ -1132,8 +1136,8 @@ fn recolor(app: &AppHandle) {
         }
         let screen = display::name(&o.key);
         match color::assign(&o, &name) {
-            Ok(()) => note(app, Level::Ok, Src::System, &tr!("Profil de couleur « {name} » réassocié à {screen}", "Color profile “{name}” reassigned to {screen}")),
-            Err(e) => note(app, Level::Error, Src::System, &tr!("Profil de couleur « {name} » pour {screen} : échec. {e}", "Color profile “{name}” for {screen}: failed. {e}")),
+            Ok(()) => note(app, Level::Ok, Src::System, &tr!("Profil de couleur « {name} » réassocié à {screen}", "Color profile “{name}” reassigned to {screen}", "已将颜色配置文件「{name}」重新关联到 {screen}")),
+            Err(e) => note(app, Level::Error, Src::System, &tr!("Profil de couleur « {name} » pour {screen} : échec. {e}", "Color profile “{name}” for {screen}: failed. {e}", "{screen} 的颜色配置文件「{name}」关联失败。{e}")),
         }
     }
 }
@@ -1157,7 +1161,7 @@ fn rekey_text(moved: &rekey::Moved, seen: &[display::Seen]) -> String {
     let names = rekey::describe(moved, seen);
     tr!(
         "Windows a changé l'identifiant de connecteur de {names} : profils rattachés",
-        "Windows changed the connector ID of {names}: profiles reattached"
+        "Windows changed the connector ID of {names}: profiles reattached", "Windows 更改了 {names} 的接口标识，已重新关联配置方案"
     )
 }
 
@@ -1184,10 +1188,10 @@ fn follow_with(sc: &store::Screen, key: &str, pct: u32) {
 fn toggle_night(app: &AppHandle, src: Src, on: Option<bool>) -> Res<()> {
     let on = match on {
         Some(on) => on,
-        None => !nightlight::read().ok_or(t("Éclairage nocturne indisponible", "Night light unavailable"))?.on,
+        None => !nightlight::read().ok_or(t("Éclairage nocturne indisponible", "Night light unavailable", "夜间模式不可用"))?.on,
     };
     nightlight::set_on(on)?;
-    note(app, Level::Ok, src, if on { t("Éclairage nocturne activé", "Night light turned on") } else { t("Éclairage nocturne désactivé", "Night light turned off") });
+    note(app, Level::Ok, src, if on { t("Éclairage nocturne activé", "Night light turned on", "夜间模式已开启") } else { t("Éclairage nocturne désactivé", "Night light turned off", "夜间模式已关闭") });
     Ok(())
 }
 
@@ -1200,7 +1204,7 @@ fn hhmm(min: u32) -> String {
 fn clean_name(name: &str) -> Res<String> {
     let n: String = name.trim().chars().filter(|c| !c.is_control()).take(40).collect();
     if n.is_empty() {
-        Err(t("Donnez un nom au profil", "Give the profile a name").into())
+        Err(t("Donnez un nom au profil", "Give the profile a name", "请输入配置方案名称").into())
     } else {
         Ok(n)
     }
@@ -1209,11 +1213,11 @@ fn clean_name(name: &str) -> Res<String> {
 /// Nom d'un préréglage Win+P, pour le journal.
 fn topology_label(kind: &str) -> &'static str {
     match kind {
-        "extend" => t("étendre", "extend"),
-        "clone" => t("dupliquer", "duplicate"),
-        "internal" => t("écran du PC uniquement", "PC screen only"),
-        "external" => t("deuxième écran uniquement", "second screen only"),
-        _ => t("inconnue", "unknown"),
+        "extend" => t("étendre", "extend", "扩展"),
+        "clone" => t("dupliquer", "duplicate", "复制"),
+        "internal" => t("écran du PC uniquement", "PC screen only", "仅电脑屏幕"),
+        "external" => t("deuxième écran uniquement", "second screen only", "仅第二屏幕"),
+        _ => t("inconnue", "unknown", "未知"),
     }
 }
 
@@ -1223,21 +1227,21 @@ fn stored(p: &store::Profile, id: &str, names: &BTreeMap<&str, &str>) -> String 
     if id == store::WINDOWS {
         return match p.windows.len() {
             0 => String::new(),
-            1 => t("1 fenêtre", "1 window").into(),
-            n => tr!("{n} fenêtres", "{n} windows"),
+            1 => t("1 fenêtre", "1 window", "1 个窗口").into(),
+            n => tr!("{n} fenêtres", "{n} windows", "{n} 个窗口"),
         };
     }
     let s = &p.snap;
-    let pct = |v: &u32| tr!("{v}{NNBSP}%", "{v}%");
+    let pct = |v: &u32| tr!("{v}{NNBSP}%", "{v}%", "{v}%");
     let list: Vec<(&String, String)> = match id {
         "scale" => s.scales.iter().map(|(k, v)| (k, pct(v))).collect(),
-        "hdr" => s.hdr.iter().map(|(k, &on)| (k, if on { t("activé", "on") } else { t("désactivé", "off") }.to_string())).collect(),
+        "hdr" => s.hdr.iter().map(|(k, &on)| (k, if on { t("activé", "on", "已开启") } else { t("désactivé", "off", "已关闭") }.to_string())).collect(),
         _ => s.brightness.iter().map(|(k, v)| (k, pct(v))).collect(),
     };
     // Avec plusieurs écrans, chaque valeur dit à quel écran elle appartient.
     match list.as_slice() {
         [(_, v)] => v.clone(),
-        _ => list.iter().map(|(k, v)| format!("{} {v}", names.get(k.as_str()).copied().unwrap_or(t("Écran", "Display")))).collect::<Vec<_>>().join(", "),
+        _ => list.iter().map(|(k, v)| format!("{} {v}", names.get(k.as_str()).copied().unwrap_or(t("Écran", "Display", "显示器")))).collect::<Vec<_>>().join(", "),
     }
 }
 
@@ -1245,8 +1249,8 @@ fn stored(p: &store::Profile, id: &str, names: &BTreeMap<&str, &str>) -> String 
 fn missing_text(n: usize) -> String {
     match n {
         0 => String::new(),
-        1 => t("Un écran du profil n'est pas branché", "One display from the profile is not connected").into(),
-        n => tr!("{n} écrans du profil ne sont pas branchés", "{n} displays from the profile are not connected"),
+        1 => t("Un écran du profil n'est pas branché", "One display from the profile is not connected", "此方案中的一块显示器未连接").into(),
+        n => tr!("{n} écrans du profil ne sont pas branchés", "{n} displays from the profile are not connected", "此方案中的 {n} 块显示器未连接"),
     }
 }
 
@@ -1287,7 +1291,7 @@ fn act(app: &AppHandle, src: Src, what: &str, risky: bool, f: impl FnOnce() -> R
                 note_with(app, Level::Warn, src, &format!("{what}. {warn}"), undoable);
             }
         }
-        Err(e) => note(app, Level::Error, src, &tr!("{what} : échec. {e}", "{what}: failed. {e}")),
+        Err(e) => note(app, Level::Error, src, &tr!("{what} : échec. {e}", "{what}: failed. {e}", "{what}失败。{e}")),
     }
     changed(app);
     r
@@ -1314,11 +1318,11 @@ fn apply_profile(app: &AppHandle, src: Src, id: &str) -> Res<String> {
     let windows = p.placed_windows().to_vec();
     let (name, snap) = (p.name, p.snap);
     let what = match src {
-        Src::Plug => tr!("Profil « {name} » appliqué au branchement", "Profile “{name}” applied on connect"),
-        Src::Schedule => tr!("Profil « {name} » appliqué à l'heure prévue", "Profile “{name}” applied on schedule"),
-        Src::Power => tr!("Profil « {name} » appliqué au changement d'alimentation", "Profile “{name}” applied on power change"),
-        Src::Program => tr!("Profil « {name} » appliqué au lancement de son programme", "Profile “{name}” applied when its program started"),
-        _ => tr!("Profil « {name} » appliqué", "Profile “{name}” applied"),
+        Src::Plug => tr!("Profil « {name} » appliqué au branchement", "Profile “{name}” applied on connect", "已在连接显示器时应用「{name}」"),
+        Src::Schedule => tr!("Profil « {name} » appliqué à l'heure prévue", "Profile “{name}” applied on schedule", "已按计划应用「{name}」"),
+        Src::Power => tr!("Profil « {name} » appliqué au changement d'alimentation", "Profile “{name}” applied on power change", "已在电源状态变化时应用「{name}」"),
+        Src::Program => tr!("Profil « {name} » appliqué au lancement de son programme", "Profile “{name}” applied when its program started", "已在程序启动时应用「{name}」"),
+        _ => tr!("Profil « {name} » appliqué", "Profile “{name}” applied", "已应用配置方案「{name}」"),
     };
     // Un profil peut laisser les écrans noirs : confirmé comme un changement de mode.
     // En attendant, Windows ne l'enregistre pas : rebrancher les écrans rend la
@@ -1330,7 +1334,7 @@ fn apply_profile(app: &AppHandle, src: Src, id: &str) -> Res<String> {
         thread::spawn(move || {
             thread::sleep(WINDOWS_SETTLE);
             let n = placement::restore(&windows);
-            note(&app, Level::Info, Src::System, &tr!("{n} fenêtre(s) remise(s) en place", "{n} window(s) put back in place"));
+            note(&app, Level::Info, Src::System, &tr!("{n} fenêtre(s) remise(s) en place", "{n} window(s) put back in place", "已恢复 {n} 个窗口的位置"));
         });
     }
     r
@@ -1339,9 +1343,9 @@ fn apply_profile(app: &AppHandle, src: Src, id: &str) -> Res<String> {
 /// Rétablit l'affichage d'avant la dernière modification ; ce retour s'annule à son tour.
 fn undo_last(app: &AppHandle, src: Src) -> Res<()> {
     let Some((snap, what)) = lock(&state_of(app).undo).take() else {
-        return Err(t("Rien à annuler", "Nothing to undo").into());
+        return Err(t("Rien à annuler", "Nothing to undo", "没有可撤销的操作").into());
     };
-    act(app, src, &tr!("Annulé : {what}", "Undone: {what}"), false, || display::restore(&snap, display::Extras::UNDO, true).map(|_| String::new())).map(drop)
+    act(app, src, &tr!("Annulé : {what}", "Undone: {what}", "已撤销：{what}"), false, || display::restore(&snap, display::Extras::UNDO, true).map(|_| String::new())).map(drop)
 }
 
 /// Hors de la fenêtre, une erreur ou un avertissement doit rester visible.
@@ -1433,7 +1437,7 @@ fn guarded<T>(app: &AppHandle, snap: display::Snapshot, f: impl FnOnce() -> Res<
     thread::spawn(move || {
         let why = match rx.recv_timeout(Duration::from_secs(c.secs)) {
             Ok(Decision::Keep) => None,
-            Ok(Decision::Revert) => Some(t("à votre demande", "at your request")),
+            Ok(Decision::Revert) => Some(t("à votre demande", "at your request", "手动还原")),
             Ok(Decision::Replaced) | Err(mpsc::RecvTimeoutError::Disconnected) => return,
             Err(mpsc::RecvTimeoutError::Timeout) => {
                 let mut p = lock(&state_of(&app).pending);
@@ -1442,7 +1446,7 @@ fn guarded<T>(app: &AppHandle, snap: display::Snapshot, f: impl FnOnce() -> Res<
                 }
                 p.take();
                 drop(p);
-                Some(t("sans confirmation", "no confirmation"))
+                Some(t("sans confirmation", "no confirmation", "未确认"))
             }
         };
         if let Some(w) = app.get_webview_window("confirm") {
@@ -1451,15 +1455,15 @@ fn guarded<T>(app: &AppHandle, snap: display::Snapshot, f: impl FnOnce() -> Res<
         match why.map(|why| (why, display::restore(&snap, display::Extras::UNDO, true))) {
             None => {
                 display::persist();
-                note(&app, Level::Info, Src::System, t("Changement conservé", "Change kept"));
+                note(&app, Level::Info, Src::System, t("Changement conservé", "Change kept", "已保留更改"));
             }
             Some((why, Ok(_))) => {
                 lock(&state_of(&app).undo).take();
-                note(&app, Level::Warn, Src::System, &tr!("Affichage précédent rétabli ({why})", "Previous display settings restored ({why})"));
+                note(&app, Level::Warn, Src::System, &tr!("Affichage précédent rétabli ({why})", "Previous display settings restored ({why})", "已恢复之前的显示设置（{why}）"));
             }
             Some((_, Err(e))) => {
-                note(&app, Level::Error, Src::System, &tr!("Retour à l'affichage précédent impossible. {e}", "Can't restore the previous display settings. {e}"));
-                report(&app, &tr!("Retour impossible : {e}", "Can't revert: {e}"));
+                note(&app, Level::Error, Src::System, &tr!("Retour à l'affichage précédent impossible. {e}", "Can't restore the previous display settings. {e}", "无法恢复之前的显示设置。{e}"));
+                report(&app, &tr!("Retour impossible : {e}", "Can't revert: {e}", "无法还原：{e}"));
             }
         }
         changed(&app);
@@ -1493,12 +1497,12 @@ fn apply_from_desktop(id: &str) {
     // Préférences DDC/CI comprises : écran bloqué, plage et code de la luminosité.
     s.tune_engine();
     let Some(p) = s.profiles.iter().find(|p| p.id == id || p.name == id) else {
-        let e = tr!("Profil « {id} » introuvable", "Profile “{id}” not found");
+        let e = tr!("Profil « {id} » introuvable", "Profile “{id}” not found", "找不到配置方案「{id}」");
         journal::write(Level::Error, desk, &e);
         store::alert(&e);
         return;
     };
-    let what = tr!("Profil « {} » appliqué", "Profile “{}” applied", p.name);
+    let what = tr!("Profil « {} » appliqué", "Profile “{}” applied", "已应用配置方案「{}」", p.name);
     let r = display::restore(&p.snap, p.extras(), true);
     if r.is_ok() && !p.placed_windows().is_empty() {
         thread::sleep(WINDOWS_SETTLE);
@@ -1514,8 +1518,8 @@ fn apply_from_desktop(id: &str) {
             store::alert(&m);
         }
         Err(e) => {
-            journal::write(Level::Error, desk, &tr!("{what} : échec. {e}", "{what}: failed. {e}"));
-            store::alert(&tr!("Le profil « {} » n'a pas pu être appliqué.\n\n{e}", "Profile “{}” couldn't be applied.\n\n{e}", p.name));
+            journal::write(Level::Error, desk, &tr!("{what} : échec. {e}", "{what}: failed. {e}", "{what}失败。{e}"));
+            store::alert(&tr!("Le profil « {} » n'a pas pu être appliqué.\n\n{e}", "Profile “{}” couldn't be applied.\n\n{e}", "无法应用配置方案「{}」。\n\n{e}", p.name));
         }
     }
 }
@@ -1523,16 +1527,16 @@ fn apply_from_desktop(id: &str) {
 /// Version, édition, Windows et écrans au démarrage : le début de tout diagnostic.
 fn log_startup() {
     let mode = if store::portable() { " (portable)" } else { "" };
-    journal::write(Level::Info, Src::System.label(), &tr!("MonitorMG {VERSION}{mode} démarré, {}", "MonitorMG {VERSION}{mode} started, {}", store::windows_version()));
+    journal::write(Level::Info, Src::System.label(), &tr!("MonitorMG {VERSION}{mode} démarré, {}", "MonitorMG {VERSION}{mode} started, {}", "MonitorMG {VERSION}{mode} 已启动，{}", store::windows_version()));
     if let Ok(ms) = display::monitors() {
         let list: Vec<String> = ms
             .iter()
             .map(|m| match m.active {
                 true => format!("{} {}×{} {} Hz ({})", m.name, m.w, m.h, m.hz, m.connector),
-                false => tr!("{} désactivé ({})", "{} disabled ({})", m.name, m.connector),
+                false => tr!("{} désactivé ({})", "{} disabled ({})", "{} 已停用（{}）", m.name, m.connector),
             })
             .collect();
-        journal::write(Level::Info, Src::System.label(), &tr!("Écrans : {}", "Displays: {}", list.join(", ")));
+        journal::write(Level::Info, Src::System.label(), &tr!("Écrans : {}", "Displays: {}", "显示器：{}", list.join(", ")));
     }
 }
 
@@ -1543,7 +1547,7 @@ fn main() {
     // Une erreur interne laisse une trace dans le journal, même sans console.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
-        journal::write(Level::Error, Src::System.label(), &tr!("Erreur interne : {info}", "Internal error: {info}"));
+        journal::write(Level::Error, Src::System.label(), &tr!("Erreur interne : {info}", "Internal error: {info}", "内部错误：{info}"));
         default_hook(info);
     }));
 
@@ -1668,7 +1672,7 @@ fn main() {
                 .build(app)?;
             let refused = register_hotkeys(&h);
             if !refused.is_empty() {
-                journal::write(Level::Warn, Src::System.label(), &tr!("{} raccourci(s) clavier refusé(s) par Windows", "{} keyboard shortcut(s) refused by Windows", refused.len()));
+                journal::write(Level::Warn, Src::System.label(), &tr!("{} raccourci(s) clavier refusé(s) par Windows", "{} keyboard shortcut(s) refused by Windows", "Windows 拒绝了 {} 个键盘快捷键", refused.len()));
             }
             retune(&h);
             display::enable_soft();
@@ -1695,8 +1699,8 @@ fn main() {
             }
         }),
         Err(e) => {
-            journal::write(Level::Error, Src::System.label(), &tr!("Démarrage impossible : {e}", "Can't start: {e}"));
-            store::alert(&tr!("MonitorMG n'a pas pu démarrer.\n\n{e}", "MonitorMG couldn't start.\n\n{e}"));
+            journal::write(Level::Error, Src::System.label(), &tr!("Démarrage impossible : {e}", "Can't start: {e}", "无法启动：{e}"));
+            store::alert(&tr!("MonitorMG n'a pas pu démarrer.\n\n{e}", "MonitorMG couldn't start.\n\n{e}", "MonitorMG 无法启动。\n\n{e}"));
         }
     }
 }
@@ -1723,14 +1727,14 @@ mod tests {
         let p: store::Profile = serde_json::from_str(r#"{"id":"1","name":"x","sig":"","tiles":[],"snap":{"paths":[],"modes":[],"adapters":{},"scales":{"a":150,"b":200},"brightness":{"a":40}}}"#).unwrap();
         let names = BTreeMap::from([("a", "AORUS FO32U2")]);
         // Un seul écran : sa valeur seule ; plusieurs : chacune avec son écran, « Écran » s'il est débranché.
-        assert_eq!(stored(&p, "brightness", &names), tr!("40{NNBSP}%", "40%"));
-        assert_eq!(stored(&p, "scale", &names), tr!("AORUS FO32U2 150{NNBSP}%, Écran 200{NNBSP}%", "AORUS FO32U2 150%, Display 200%"));
+        assert_eq!(stored(&p, "brightness", &names), tr!("40{NNBSP}%", "40%", "40%"));
+        assert_eq!(stored(&p, "scale", &names), tr!("AORUS FO32U2 150{NNBSP}%, Écran 200{NNBSP}%", "AORUS FO32U2 150%, Display 200%", "AORUS FO32U2 150%, 显示器 200%"));
         assert_eq!(stored(&p, "hdr", &names), "");
     }
 
     #[test]
     fn missing_screens_are_worded() {
         assert_eq!(missing_text(0), "");
-        assert_eq!(missing_text(2), tr!("2 écrans du profil ne sont pas branchés", "2 displays from the profile are not connected"));
+        assert_eq!(missing_text(2), tr!("2 écrans du profil ne sont pas branchés", "2 displays from the profile are not connected", "此方案中的 2 块显示器未连接"));
     }
 }

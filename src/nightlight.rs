@@ -346,7 +346,7 @@ static WRITE: Mutex<()> = Mutex::new(());
 fn unknown() -> String {
     t(
         "Réglage d'éclairage nocturne introuvable ou inconnu. Ouvrez-le une fois dans les paramètres de Windows",
-        "Night light setting missing or unknown. Open it once in Windows Settings",
+        "Night light setting missing or unknown. Open it once in Windows Settings", "夜间模式设置缺失或无法识别。请先在 Windows 设置中打开一次",
     )
     .into()
 }

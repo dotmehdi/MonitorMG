@@ -34,7 +34,7 @@ const APPLY: SET_DISPLAY_CONFIG_FLAGS = SET_DISPLAY_CONFIG_FLAGS(
 );
 /// Message d'une opération sur un écran éteint ou débranché.
 fn not_active() -> &'static str {
-    store::t("Cet écran n'est pas actif", "This display is not active")
+    store::t("Cet écran n'est pas actif", "This display is not active", "此显示器未启用")
 }
 
 /// Une seule modification d'affichage à la fois : fenêtre, menu, raccourci et
@@ -304,7 +304,7 @@ pub fn query(all: bool) -> Res<Config> {
         modes.truncate(nm as usize);
         return Ok(Config { paths, modes });
     }
-    Err(store::t("La configuration d'affichage change sans cesse, réessayez", "The display configuration keeps changing, try again").into())
+    Err(store::t("La configuration d'affichage change sans cesse, réessayez", "The display configuration keeps changing, try again", "显示配置持续变化，请重试").into())
 }
 
 /// Applique une configuration CCD ; un refus de Windows devient son message.
@@ -394,11 +394,11 @@ fn connector(t: DISPLAYCONFIG_VIDEO_OUTPUT_TECHNOLOGY) -> &'static str {
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DISPLAYPORT_USB_TUNNEL => "USB-C",
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_DVI => "DVI",
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_HD15 => "VGA",
-        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_MIRACAST => store::t("Sans fil", "Wireless"),
+        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_MIRACAST => store::t("Sans fil", "Wireless", "无线"),
         DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_WIRED => "USB",
-        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_VIRTUAL => store::t("Virtuel", "Virtual"),
-        t if is_internal(t) => store::t("Intégré", "Built-in"),
-        _ => store::t("Autre", "Other"),
+        DISPLAYCONFIG_OUTPUT_TECHNOLOGY_INDIRECT_VIRTUAL => store::t("Virtuel", "Virtual", "虚拟"),
+        t if is_internal(t) => store::t("Intégré", "Built-in", "内置"),
+        _ => store::t("Autre", "Other", "其他"),
     }
 }
 
@@ -516,8 +516,8 @@ fn scale_step(min: i32, max: i32, pct: u32) -> Option<i32> {
 }
 
 fn apply_scale(adapter: LUID, source: u32, pct: u32) -> Res<()> {
-    let d: DpiGet = info(GET_DPI_SCALE, adapter, source).ok_or(store::t("Mise à l'échelle indisponible", "Scaling unavailable"))?;
-    let rel = scale_step(d.min, d.max, pct).ok_or(store::t("Cet écran ne propose pas cette mise à l'échelle", "This display doesn't offer this scale"))?;
+    let d: DpiGet = info(GET_DPI_SCALE, adapter, source).ok_or(store::t("Mise à l'échelle indisponible", "Scaling unavailable", "无法缩放"))?;
+    let rel = scale_step(d.min, d.max, pct).ok_or(store::t("Cet écran ne propose pas cette mise à l'échelle", "This display doesn't offer this scale", "此显示器不支持该缩放比例"))?;
     if rel == d.cur {
         return Ok(());
     }
@@ -767,7 +767,7 @@ fn friendly(t: &DISPLAYCONFIG_PATH_TARGET_INFO) -> String {
     info::<DISPLAYCONFIG_TARGET_DEVICE_NAME>(GET_TARGET_NAME, t.adapterId, t.id)
         .map(|n| wstr(&n.monitorFriendlyDeviceName))
         .filter(|s| !s.is_empty())
-        .unwrap_or_else(|| if is_internal(t.outputTechnology) { store::t("Écran intégré", "Built-in display") } else { store::t("Écran", "Display") }.into())
+        .unwrap_or_else(|| if is_internal(t.outputTechnology) { store::t("Écran intégré", "Built-in display", "内置显示器") } else { store::t("Écran", "Display", "显示器") }.into())
 }
 
 /// Nom lisible d'un écran, pour le journal d'activité : le même que dans l'interface.
@@ -779,7 +779,7 @@ pub fn name(key: &str) -> String {
             let list = screens(&cfg);
             list.iter().zip(names(&list)).find(|(p, _)| keys.of(p) == key).map(|(_, n)| n)
         })
-        .unwrap_or_else(|| store::t("Écran", "Display").into())
+        .unwrap_or_else(|| store::t("Écran", "Display", "显示器").into())
 }
 
 /// Vignettes des écrans qui portent une image, pour l'aperçu d'un profil.
@@ -857,7 +857,7 @@ fn enabled_config(key: &str, on: bool) -> Res<Config> {
                     && !used.contains(&(luid64(p.sourceInfo.adapterId), p.sourceInfo.id))
                     && keys.of(p) == key
             })
-            .ok_or(store::t("Cet écran n'est plus disponible", "This display is no longer available"))?;
+            .ok_or(store::t("Cet écran n'est plus disponible", "This display is no longer available", "此显示器已不可用"))?;
         p.flags |= DISPLAYCONFIG_PATH_ACTIVE;
         p.sourceInfo.Anonymous.modeInfoIdx = INVALID;
         p.targetInfo.Anonymous.modeInfoIdx = INVALID;
@@ -865,7 +865,7 @@ fn enabled_config(key: &str, on: bool) -> Res<Config> {
     } else if !on && is_on {
         active.retain(|p| keys.of(p) != key);
         if active.is_empty() {
-            return Err(store::t("Impossible de désactiver le dernier écran actif", "Can't disable the last active display").into());
+            return Err(store::t("Impossible de désactiver le dernier écran actif", "Can't disable the last active display", "无法停用最后一块已启用的显示器").into());
         }
     }
     cfg.paths = active;
@@ -948,11 +948,11 @@ fn check(r: DISP_CHANGE) -> Res<()> {
     if r == DISP_CHANGE_SUCCESSFUL {
         Ok(())
     } else if r == DISP_CHANGE_BADMODE {
-        Err(store::t("Ce mode n'est pas pris en charge par l'écran", "The display doesn't support this mode").into())
+        Err(store::t("Ce mode n'est pas pris en charge par l'écran", "The display doesn't support this mode", "此显示器不支持该模式").into())
     } else if r == DISP_CHANGE_RESTART {
-        Err(store::t("Windows demande un redémarrage pour ce réglage", "Windows needs a restart for this setting").into())
+        Err(store::t("Windows demande un redémarrage pour ce réglage", "Windows needs a restart for this setting", "此设置需要重启 Windows").into())
     } else {
-        Err(tr!("Windows a refusé la modification (code {})", "Windows refused the change (code {})", r.0))
+        Err(tr!("Windows a refusé la modification (code {})", "Windows refused the change (code {})", "Windows 拒绝了更改（代码 {}）", r.0))
     }
 }
 
@@ -1065,7 +1065,7 @@ pub fn set_topology(kind: &str) -> Res<()> {
         "clone" => SDC_TOPOLOGY_CLONE,
         "internal" => SDC_TOPOLOGY_INTERNAL,
         "external" => SDC_TOPOLOGY_EXTERNAL,
-        _ => return Err(store::t("Préréglage inconnu", "Unknown preset").into()),
+        _ => return Err(store::t("Préréglage inconnu", "Unknown preset", "未知预设").into()),
     };
     match unsafe { SetDisplayConfig(None, None, SET_DISPLAY_CONFIG_FLAGS(SDC_APPLY.0 | f.0)) } {
         0 => Ok(()),
@@ -1080,7 +1080,7 @@ pub const VCP_INPUT: u8 = 0x60;
 pub const VCP_POWER: u8 = 0xD6;
 /// Message d'un écran dont la luminosité ne se règle pas.
 fn no_brightness() -> &'static str {
-    store::t("Cet écran ne permet pas de régler la luminosité", "This display doesn't support brightness control")
+    store::t("Cet écran ne permet pas de régler la luminosité", "This display doesn't support brightness control", "此显示器不支持亮度调节")
 }
 
 /// Plage réellement utilisée d'un réglage (%) : le curseur va de 0 à 100, l'écran de
@@ -1300,11 +1300,11 @@ pub enum DdcError {
 impl std::fmt::Display for DdcError {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         f.write_str(match self {
-            DdcError::Unreachable => store::t("Cet écran ne répond pas en DDC/CI", "This display doesn't respond over DDC/CI"),
-            DdcError::Blocked => store::t("DDC/CI est bloqué pour cet écran", "DDC/CI is blocked for this display"),
-            DdcError::NoReply => store::t("L'écran ne répond pas à ce réglage", "The display doesn't respond to this setting"),
-            DdcError::Refused => store::t("L'écran n'a pas accepté le réglage", "The display didn't accept the setting"),
-            DdcError::NoCaps => store::t("L'écran n'a pas décrit ses commandes", "The display didn't describe its controls"),
+            DdcError::Unreachable => store::t("Cet écran ne répond pas en DDC/CI", "This display doesn't respond over DDC/CI", "此显示器未响应 DDC/CI"),
+            DdcError::Blocked => store::t("DDC/CI est bloqué pour cet écran", "DDC/CI is blocked for this display", "此显示器的 DDC/CI 已禁用"),
+            DdcError::NoReply => store::t("L'écran ne répond pas à ce réglage", "The display doesn't respond to this setting", "显示器未响应此设置"),
+            DdcError::Refused => store::t("L'écran n'a pas accepté le réglage", "The display didn't accept the setting", "显示器拒绝了此设置"),
+            DdcError::NoCaps => store::t("L'écran n'a pas décrit ses commandes", "The display didn't describe its controls", "显示器未报告其控件"),
         })
     }
 }
@@ -1483,7 +1483,7 @@ fn wmi_set_brightness(id: String, pct: u32) -> Res<()> {
         let path = BSTR::try_from(&path).ok()?;
         svc.ExecMethod(&path, &BSTR::from("WmiSetBrightness"), WBEM_FLAG_RETURN_WBEM_COMPLETE, None, &args, None, None).ok()
     })
-    .ok_or_else(|| store::t("Windows a refusé le réglage de la luminosité", "Windows refused the brightness setting").into())
+    .ok_or_else(|| store::t("Windows a refusé le réglage de la luminosité", "Windows refused the brightness setting", "Windows 拒绝了亮度设置").into())
 }
 
 /// Relit la luminosité de chaque écran actif (lent). Renvoie vrai si elle a changé.
@@ -1815,7 +1815,7 @@ pub fn renamed<V>(m: BTreeMap<String, V>, map: &BTreeMap<String, String>) -> BTr
 /// Reconstruit la config d'un profil avec les LUID du démarrage en cours.
 /// Les écrans absents sont ignorés ; renvoie leur nombre.
 fn rebuild(s: &Snapshot) -> Res<(Config, usize)> {
-    let corrupt = store::t("Profil illisible", "Unreadable profile");
+    let corrupt = store::t("Profil illisible", "Unreadable profile", "无法读取配置方案");
     let cur = query(true)?;
     let mut keys = Keys::default();
     let mut luids: HashMap<String, LUID> = HashMap::new();
@@ -1846,7 +1846,7 @@ fn rebuild(s: &Snapshot) -> Res<(Config, usize)> {
         }
     }
     if cfg.paths.is_empty() {
-        return Err(store::t("Aucun écran de ce profil n'est branché", "None of this profile's displays are connected").into());
+        return Err(store::t("Aucun écran de ce profil n'est branché", "None of this profile's displays are connected", "此方案中的显示器均未连接").into());
     }
     compact_modes(&mut cfg);
     for m in cfg.modes.iter_mut() {

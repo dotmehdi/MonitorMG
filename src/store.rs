@@ -269,16 +269,16 @@ impl Screen {
     /// Préférences reçues de l'interface, vérifiées. Les capacités restent celles lues
     /// sur l'écran.
     pub fn checked(self, caps: BTreeMap<u8, Vec<u8>>) -> Res<Self> {
-        let bad = || t("Plage invalide : le minimum doit rester sous le maximum", "Invalid range: the minimum must stay below the maximum").to_string();
+        let bad = || t("Plage invalide : le minimum doit rester sous le maximum", "Invalid range: the minimum must stay below the maximum", "范围无效：最小值必须小于最大值").to_string();
         if !self.range.valid() || self.features.iter().any(|f| !f.range.valid()) {
             return Err(bad());
         }
         if self.features.iter().any(|f| COMMANDS.contains(&f.code)) {
-            return Err(t("Ce code est une commande (remise à zéro…), pas un réglage", "This code is a command (reset…), not a setting").into());
+            return Err(t("Ce code est une commande (remise à zéro…), pas un réglage", "This code is a command (reset…), not a setting", "此代码用于执行命令（如重置），无法作为调节项").into());
         }
         let s = Self { caps, ..self };
         if s.inputs.is_some_and(|(a, b)| a == b || !s.allows(display::VCP_INPUT, a.into()) || !s.allows(display::VCP_INPUT, b.into())) {
-            return Err(t("Choisissez deux entrées différentes parmi celles de l'écran", "Pick two different inputs among those of the display").into());
+            return Err(t("Choisissez deux entrées différentes parmi celles de l'écran", "Pick two different inputs among those of the display", "请在此显示器可用的输入源中选择两个不同的输入源").into());
         }
         Ok(s.repaired())
     }
@@ -556,7 +556,7 @@ impl Store {
             // Fichier abîmé : on le met de côté, daté, plutôt que de l'écraser au prochain enregistrement.
             let secs = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_secs();
             let _ = fs::rename(&f, f.with_file_name(format!("config-{secs}.bak.json")));
-            crate::journal::write(crate::journal::Level::Error, t("Système", "System"), &tr!("Configuration illisible, mise de côté : {e}", "Unreadable configuration, set aside: {e}"));
+            crate::journal::write(crate::journal::Level::Error, t("Système", "System", "系统"), &tr!("Configuration illisible, mise de côté : {e}", "Unreadable configuration, set aside: {e}", "配置无法读取，已单独保存：{e}"));
             Self::default()
         });
         s.sanitized()
@@ -589,7 +589,7 @@ impl Store {
         fs::create_dir_all(f.parent().unwrap_or(&f))
             .and_then(|_| fs::write(&tmp, json))
             .and_then(|_| fs::rename(&tmp, &f))
-            .map_err(|e| tr!("Enregistrement impossible : {e}", "Can't save: {e}"))
+            .map_err(|e| tr!("Enregistrement impossible : {e}", "Can't save: {e}", "无法保存：{e}"))
     }
 
     /// Clé des préférences de l'écran branché sur ce connecteur.
@@ -613,7 +613,7 @@ impl Store {
     pub fn plugged(&self, key: &str) -> Res<()> {
         match self.here.contains_key(key) {
             true => Ok(()),
-            false => Err(t("Écran introuvable", "Display not found").into()),
+            false => Err(t("Écran introuvable", "Display not found", "找不到显示器").into()),
         }
     }
 
@@ -631,7 +631,7 @@ impl Store {
 
     /// Profil d'identifiant `id`, ou l'erreur à montrer.
     pub fn get_mut(&mut self, id: &str) -> Res<&mut Profile> {
-        self.profiles.iter_mut().find(|p| p.id == id).ok_or_else(|| t("Profil introuvable", "Profile not found").into())
+        self.profiles.iter_mut().find(|p| p.id == id).ok_or_else(|| t("Profil introuvable", "Profile not found", "找不到配置方案").into())
     }
 }
 
@@ -675,7 +675,7 @@ pub fn desktop_shortcut(p: &Profile) -> Res<String> {
             link.SetPath(&exe)?;
             link.SetArguments(&HSTRING::from(format!("--profile {id}")))?;
             link.SetIconLocation(&exe, 0)?;
-            link.SetDescription(&HSTRING::from(tr!("Applique le profil d'affichage {name}", "Applies the display profile {name}")))?;
+            link.SetDescription(&HSTRING::from(tr!("Applique le profil d'affichage {name}", "Applies the display profile {name}", "应用显示配置方案「{name}」")))?;
             link.cast::<IPersistFile>()?.Save(&HSTRING::from(path.as_str()), true)?;
             Ok(path)
         })();
@@ -683,7 +683,7 @@ pub fn desktop_shortcut(p: &Profile) -> Res<String> {
         r.map_err(|e| e.message())
     })
     .join()
-    .unwrap_or_else(|_| Err(t("Création du raccourci interrompue", "Shortcut creation interrupted").into()))
+    .unwrap_or_else(|_| Err(t("Création du raccourci interrompue", "Shortcut creation interrupted", "创建快捷方式时中断").into()))
 }
 
 /// `Bureau (MonitorMG).lnk` : le suffixe évite d'écraser un raccourci de l'utilisateur
@@ -691,7 +691,7 @@ pub fn desktop_shortcut(p: &Profile) -> Res<String> {
 fn shortcut_file(profile: &str) -> String {
     let clean: String = profile.chars().filter(|c| !c.is_control() && !r#"<>:"/\|?*"#.contains(*c)).collect();
     let clean = clean.trim().trim_end_matches('.');
-    format!("{} (MonitorMG).lnk", if clean.is_empty() { t("Profil", "Profile") } else { clean })
+    format!("{} (MonitorMG).lnk", if clean.is_empty() { t("Profil", "Profile", "配置方案") } else { clean })
 }
 
 fn reg<T: Default>(key: PCWSTR, value: PCWSTR, kind: REG_ROUTINE_FLAGS) -> Option<T> {
@@ -715,24 +715,35 @@ pub fn windows_version() -> String {
     format!("Windows {} ({})", s(w!("DisplayVersion")).unwrap_or_default(), s(w!("CurrentBuild")).unwrap_or_default())
 }
 
-/// Langue de l'interface : français si Windows est en français, anglais sinon.
-/// `MONITORMG_LANG=en` (ou `fr`) force la langue, pour tester sans changer celle de Windows.
-pub fn english() -> bool {
-    static EN: OnceLock<bool> = OnceLock::new();
-    *EN.get_or_init(|| match std::env::var("MONITORMG_LANG") {
-        Ok(l) => l == "en",
-        // 0x0C : LANG_FRENCH, quelle que soit la variante (France, Canada, Belgique…).
-        Err(_) => (unsafe { GetUserDefaultUILanguage() } & 0x3ff) != 0x0c,
+/// Langue de l'interface.
+#[derive(Clone, Copy)]
+pub enum Language { French, English, Chinese }
+
+/// Langue de l'interface : celle de Windows, chinois simplifié (Chine, Singapour) ou
+/// français quelle que soit la variante, anglais sinon. `MONITORMG_LANG=fr`, `en` ou
+/// `zh-CN` la force, pour tester sans changer celle de Windows.
+pub fn language() -> Language {
+    static LANG: OnceLock<Language> = OnceLock::new();
+    *LANG.get_or_init(|| {
+        if let Ok(value) = std::env::var("MONITORMG_LANG") {
+            match value.to_ascii_lowercase().as_str() {
+                "zh" | "zh-cn" | "zh-sg" | "zh-hans" => return Language::Chinese,
+                "fr" => return Language::French,
+                "en" => return Language::English,
+                _ => {}
+            }
+        }
+        match unsafe { GetUserDefaultUILanguage() } {
+            0x0804 | 0x1004 | 0x0004 => Language::Chinese,
+            id if id & 0x3ff == 0x0c => Language::French,
+            _ => Language::English,
+        }
     })
 }
 
 /// Texte fixe dans la langue de l'interface ; `tr!` pour un texte formaté.
-pub fn t(fr: &'static str, en: &'static str) -> &'static str {
-    if english() {
-        en
-    } else {
-        fr
-    }
+pub fn t(fr: &'static str, en: &'static str, zh: &'static str) -> &'static str {
+    match language() { Language::French => fr, Language::English => en, Language::Chinese => zh }
 }
 
 /// Barre des tâches claire : l'icône de notification prend son glyphe foncé.
@@ -765,7 +776,7 @@ mod tests {
         assert_eq!(shortcut_file("Bureau"), "Bureau (MonitorMG).lnk");
         assert_eq!(shortcut_file("Jeu: 240/Hz?"), "Jeu 240Hz (MonitorMG).lnk");
         assert_eq!(shortcut_file("CON"), "CON (MonitorMG).lnk");
-        assert_eq!(shortcut_file(" ...\t"), format!("{} (MonitorMG).lnk", t("Profil", "Profile")));
+        assert_eq!(shortcut_file(" ...\t"), format!("{} (MonitorMG).lnk", t("Profil", "Profile", "配置方案")));
     }
 
     #[test]

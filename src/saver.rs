@@ -17,24 +17,24 @@ use windows::core::HSTRING;
 use windows::Win32::System::Registry::*;
 
 /// Économiseurs de MonitorMG : identifiant (celui de `ui/savers.js`), nom français, anglais.
-pub(crate) const BUILTINS: [(&str, &str, &str); 6] = [
-    ("logo", "Logo rebondissant", "Bouncing logo"),
-    ("stars", "Champ d'étoiles", "Starfield"),
-    ("polygons", "Polygones", "Polygons"),
-    ("rain", "Pluie de caractères", "Character rain"),
-    ("life", "Jeu de la vie", "Game of Life"),
-    ("clock", "Horloge", "Clock"),
+pub(crate) const BUILTINS: [(&str, &str, &str, &str); 6] = [
+    ("logo", "Logo rebondissant", "Bouncing logo", "弹跳徽标"),
+    ("stars", "Champ d'étoiles", "Starfield", "星空"),
+    ("polygons", "Polygones", "Polygons", "多边形"),
+    ("rain", "Pluie de caractères", "Character rain", "字符雨"),
+    ("life", "Jeu de la vie", "Game of Life", "生命游戏"),
+    ("clock", "Horloge", "Clock", "时钟"),
 ];
 
 /// Économiseurs fournis avec Windows : fichier, nom français, anglais. Un autre `.scr` du
 /// dossier System32 garde le nom de son fichier.
-const WINDOWS_NAMES: [(&str, &str, &str); 6] = [
-    ("scrnsave.scr", "Vide", "Blank"),
-    ("bubbles.scr", "Bulles", "Bubbles"),
-    ("mystify.scr", "Mystify", "Mystify"),
-    ("ribbons.scr", "Rubans", "Ribbons"),
-    ("sstext3d.scr", "Texte 3D", "3D Text"),
-    ("photoscreensaver.scr", "Photos", "Photos"),
+const WINDOWS_NAMES: [(&str, &str, &str, &str); 6] = [
+    ("scrnsave.scr", "Vide", "Blank", "空白"),
+    ("bubbles.scr", "Bulles", "Bubbles", "气泡"),
+    ("mystify.scr", "Mystify", "Mystify", "变幻线"),
+    ("ribbons.scr", "Rubans", "Ribbons", "彩带"),
+    ("sstext3d.scr", "Texte 3D", "3D Text", "三维文字"),
+    ("photoscreensaver.scr", "Photos", "Photos", "照片"),
 ];
 
 const DESKTOP: &str = r"Control Panel\Desktop";
@@ -136,7 +136,7 @@ fn windows_savers() -> Vec<(String, String)> {
                 .filter_map(|e| {
                     let file = e.file_name().to_string_lossy().to_lowercase();
                     file.ends_with(".scr").then(|| {
-                        let name = WINDOWS_NAMES.iter().find(|n| n.0 == file).map_or_else(|| file.trim_end_matches(".scr").to_string(), |n| t(n.1, n.2).to_string());
+                        let name = WINDOWS_NAMES.iter().find(|n| n.0 == file).map_or_else(|| file.trim_end_matches(".scr").to_string(), |n| t(n.1, n.2, n.3).to_string());
                         (file, name)
                     })
                 })
@@ -178,7 +178,7 @@ pub(crate) fn ensure_scr() -> Res<PathBuf> {
             Err(e) => last = e.to_string(),
         }
     }
-    Err(tr!("Économiseur de MonitorMG impossible à installer : {last}", "Can't install MonitorMG's screen saver: {last}"))
+    Err(tr!("Économiseur de MonitorMG impossible à installer : {last}", "Can't install MonitorMG's screen saver: {last}", "无法安装 MonitorMG 的屏幕保护程序：{last}"))
 }
 
 /// Même contenu : même taille, et pas plus ancien que l'exécutable (un lien partage tout).
@@ -236,7 +236,7 @@ pub(crate) fn view(s: &Saver) -> View {
 
 /// Fichier d'un choix de la bibliothèque ; pour un économiseur de MonitorMG, `MonitorMG.scr`.
 pub(crate) fn resolve(choice: &str, s: &Saver) -> Res<PathBuf> {
-    let unknown = || t("Économiseur introuvable", "Screen saver not found").to_string();
+    let unknown = || t("Économiseur introuvable", "Screen saver not found", "找不到屏幕保护程序").to_string();
     match choice.split_once(':') {
         Some(("builtin", id)) if BUILTINS.iter().any(|b| b.0 == id) => ensure_scr(),
         Some(("windows", f)) => windows_savers().into_iter().find(|w| w.0 == f).map(|w| system32().join(w.0)).ok_or_else(unknown),
@@ -248,7 +248,7 @@ pub(crate) fn resolve(choice: &str, s: &Saver) -> Res<PathBuf> {
 /// Nom d'un choix, pour le journal.
 pub(crate) fn name_of(choice: &str, s: &Saver) -> String {
     match choice.split_once(':') {
-        Some(("builtin", id)) => BUILTINS.iter().find(|b| b.0 == id).map_or(id.to_string(), |b| t(b.1, b.2).to_string()),
+        Some(("builtin", id)) => BUILTINS.iter().find(|b| b.0 == id).map_or(id.to_string(), |b| t(b.1, b.2, b.3).to_string()),
         Some(("windows", f)) => windows_savers().into_iter().find(|w| w.0 == f).map_or(f.to_string(), |w| w.1),
         Some(("user", id)) => s.library.iter().find(|i| i.id == id).map_or(id.to_string(), |i| i.name.clone()),
         _ => choice.to_string(),
@@ -315,7 +315,7 @@ pub(crate) fn preview(choice: &str, s: &Saver) -> Res<()> {
 /// Ouvre la fenêtre de réglage d'un économiseur de Windows ou ajouté (`/c`).
 pub(crate) fn configure(choice: &str, s: &Saver) -> Res<()> {
     if choice.starts_with("builtin:") {
-        return Err(t("Ses réglages sont dans cette page", "Its settings are on this page").into());
+        return Err(t("Ses réglages sont dans cette page", "Its settings are on this page", "可在此页设置").into());
     }
     std::process::Command::new(resolve(choice, s)?).arg("/c").spawn().map(drop).map_err(|e| e.to_string())
 }
@@ -337,12 +337,12 @@ fn library_file(name: &str) -> String {
 /// le dossier des données. Renvoie son entrée, nommée d'après le fichier.
 pub(crate) fn import(name: &str, bytes: &[u8]) -> Res<Item> {
     if bytes.len() > MAX_SCR || !bytes.starts_with(b"MZ") {
-        return Err(t("Ce fichier n'est pas un économiseur d'écran Windows (.scr)", "This file isn't a Windows screen saver (.scr)").into());
+        return Err(t("Ce fichier n'est pas un économiseur d'écran Windows (.scr)", "This file isn't a Windows screen saver (.scr)", "此文件不是 Windows 屏幕保护程序（.scr）").into());
     }
     let dir = library_dir();
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let file = library_file(name);
-    fs::write(dir.join(&file), bytes).map_err(|e| tr!("Ajout impossible : {e}", "Can't add it: {e}"))?;
+    fs::write(dir.join(&file), bytes).map_err(|e| tr!("Ajout impossible : {e}", "Can't add it: {e}", "无法添加：{e}"))?;
     let ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis();
     let display = file.trim_end_matches(".scr").to_string();
     Ok(Item { id: format!("{ms:x}"), name: display, author: String::new(), url: String::new(), file })
@@ -358,7 +358,7 @@ pub(crate) fn delete_file(item: &Item) {
 /// Réglages d'un économiseur de MonitorMG : un objet de taille raisonnable.
 pub(crate) fn check_options(id: &str, options: &serde_json::Value) -> Res<()> {
     if !BUILTINS.iter().any(|b| b.0 == id) || !options.is_object() || options.to_string().len() > MAX_OPTIONS {
-        return Err(t("Réglages refusés (image trop lourde ?)", "Settings refused (image too large?)").into());
+        return Err(t("Réglages refusés (image trop lourde ?)", "Settings refused (image too large?)", "设置被拒绝（图像可能过大）").into());
     }
     Ok(())
 }
@@ -425,7 +425,7 @@ pub(crate) fn run(mode: Mode, context: tauri::Context<Wry>) {
         Mode::Configure => {
             return store::alert(t(
                 "Les économiseurs de MonitorMG se choisissent et se règlent dans MonitorMG, page Économiseur d'écran.",
-                "MonitorMG's screen savers are chosen and set up in MonitorMG, on the Screen saver page.",
+                "MonitorMG's screen savers are chosen and set up in MonitorMG, on the Screen saver page.", "请在 MonitorMG 的“屏幕保护程序”页面选择和设置内置屏保。",
             ))
         }
         Mode::Show(id) => id,
@@ -463,7 +463,7 @@ pub(crate) fn run(mode: Mode, context: tauri::Context<Wry>) {
     match built {
         Ok(app) => app.run(|_, _| {}),
         Err(e) => {
-            journal::write(Level::Error, Src::System.label(), &tr!("Économiseur d'écran impossible à lancer : {e}", "Can't start the screen saver: {e}"));
+            journal::write(Level::Error, Src::System.label(), &tr!("Économiseur d'écran impossible à lancer : {e}", "Can't start the screen saver: {e}", "无法启动屏幕保护程序：{e}"));
         }
     }
 }

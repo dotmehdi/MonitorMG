@@ -42,10 +42,10 @@ pub(crate) fn hotkey_slot<'a>(s: &'a mut store::Store, owner: &str) -> Res<&'a m
 /// Attribue ou retire le raccourci global d'un profil ou de l'extinction des écrans.
 pub(crate) fn assign_hotkey(app: &AppHandle, owner: &str, hotkey: Option<String>) -> Res<()> {
     if let Some(h) = &hotkey {
-        let sc: Shortcut = h.parse().map_err(|_| t("Combinaison non reconnue", "Key combination not recognized").to_string())?;
+        let sc: Shortcut = h.parse().map_err(|_| t("Combinaison non reconnue", "Key combination not recognized", "无法识别此组合键").to_string())?;
         let taken = hotkeys(&store(app)).iter().any(|(o, x)| o != owner && x.parse::<Shortcut>().is_ok_and(|x| x.id() == sc.id()));
         if taken {
-            return Err(t("Déjà utilisé par un autre raccourci de MonitorMG", "Already used by another MonitorMG shortcut").into());
+            return Err(t("Déjà utilisé par un autre raccourci de MonitorMG", "Already used by another MonitorMG shortcut", "MonitorMG 的其他快捷键正在使用此组合").into());
         }
     }
     let previous = std::mem::replace(hotkey_slot(&mut store(app), owner)?, hotkey);
@@ -53,7 +53,7 @@ pub(crate) fn assign_hotkey(app: &AppHandle, owner: &str, hotkey: Option<String>
         // Refusé par Windows : l'ancien raccourci reprend sa place, il n'est pas perdu.
         *hotkey_slot(&mut store(app), owner)? = previous;
         register_hotkeys(app);
-        return Err(t("Cette combinaison est déjà prise par une autre application", "This combination is already taken by another app").into());
+        return Err(t("Cette combinaison est déjà prise par une autre application", "This combination is already taken by another app", "其他应用正在使用此组合键").into());
     }
     store(app).save()
 }
@@ -101,7 +101,7 @@ pub(crate) fn on_hotkey(app: &AppHandle, sc: &Shortcut) {
 /// relâchés, sinon leur relâchement les rallumerait aussitôt.
 /// Au choix, ou en plus, le signal DDC/CI coupe l'alimentation des écrans externes.
 pub(crate) fn screens_off(app: &AppHandle, src: Src) {
-    note(app, Level::Ok, src, t("Écrans éteints", "Displays turned off"));
+    note(app, Level::Ok, src, t("Écrans éteints", "Displays turned off", "显示器已关闭"));
     let (mode, signal, screens) = {
         let s = store(app);
         (s.panel.off, s.panel.power, s.by_key())
@@ -209,8 +209,8 @@ pub(crate) fn switch_input(key: &str, pair: (u8, u8)) -> (Level, String) {
     let current = display::vcp_get(key, &[display::VCP_INPUT]).ok().and_then(|v| v.first().and_then(|x| x.1)).map(|(cur, _)| cur & 0xFF);
     let to = next_input(pair, current);
     match display::vcp_set(key, display::VCP_INPUT, to.into()) {
-        Ok(()) => (Level::Ok, tr!("{name} : entrée {}", "{name}: input {}", input_name(to))),
-        Err(e) => (Level::Error, tr!("{name} : changement d'entrée impossible. {e}", "{name}: can't switch input. {e}")),
+        Ok(()) => (Level::Ok, tr!("{name} : entrée {}", "{name}: input {}", "{name}：输入源 {}", input_name(to))),
+        Err(e) => (Level::Error, tr!("{name} : changement d'entrée impossible. {e}", "{name}: can't switch input. {e}", "{name}：无法切换输入源。{e}")),
     }
 }
 
