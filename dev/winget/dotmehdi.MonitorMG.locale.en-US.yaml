@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: dotmehdi.MonitorMG
-PackageVersion: 2.5.0
+PackageVersion: 2.6.0
 PackageLocale: en-US
 Publisher: MonitorMG
 PublisherUrl: https://github.com/dotmehdi/MonitorMG
@@ -29,6 +29,6 @@ Tags:
   - night-light
   - screen
   - screensaver
-ReleaseNotesUrl: https://github.com/dotmehdi/MonitorMG/releases/tag/v2.5.0
+ReleaseNotesUrl: https://github.com/dotmehdi/MonitorMG/releases/tag/v2.6.0
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0

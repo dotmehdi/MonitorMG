@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.28.0.schema.json
 PackageIdentifier: dotmehdi.MonitorMG
-PackageVersion: 2.5.0
+PackageVersion: 2.6.0
 Platform:
   - Windows.Desktop
 MinimumOSVersion: 10.0.0.0
@@ -13,10 +13,10 @@ UpgradeBehavior: install
 AppsAndFeaturesEntries:
   - DisplayName: MonitorMG
     Publisher: MonitorMG
-    DisplayVersion: 2.5.0
+    DisplayVersion: 2.6.0
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/dotmehdi/MonitorMG/releases/download/v2.5.0/MonitorMG-2.5.0-setup.exe
-    InstallerSha256: 024235FA42FEA853D09B7CA70DD1C8E4FA7E876A63E9ECD7260B4D4C7BE3960C
+    InstallerUrl: https://github.com/dotmehdi/MonitorMG/releases/download/v2.6.0/MonitorMG-2.6.0-setup.exe
+    InstallerSha256: 3D6F86D5449040DE108C9C434CC82A05DA9D6B3671EEAD032916D5CE4CBFCC2C
 ManifestType: installer
 ManifestVersion: 1.28.0
