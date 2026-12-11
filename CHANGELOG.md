@@ -7,6 +7,11 @@
 - **Profil de couleur par écran** (Disposition, inspecteur de l'écran) : choisissez le profil ICC d'un écran, en SDR et en HDR. Windows l'oublie quand l'écran revient par un dock ou un autre port, qu'il voit comme un nouvel écran ; MonitorMG le réassocie à chaque branchement. « Celui de Windows » laisse Windows décider. Windows applique la courbe de calibration du profil (VCGT, MS00) à l'ouverture de session suivante, une courbe MHC2 aussitôt. Sous Windows 11 et Windows 10 récents, sans droits administrateur.
 - **Interface en chinois simplifié** : fenêtres, panneau, menu de la zone de notification, messages et installateur, quand Windows est en chinois simplifié (Chine ou Singapour). Contribution de sakamoto-king.
 
+### Corrections
+
+- Disposition : un écran en portrait est dessiné en portrait, même quand le pilote donne à Windows la taille du signal, non tournée (constaté avec un écran pivoté à 270°). Les aperçus des profils déjà enregistrés sont corrigés à l'affichage.
+- Panneau de la zone de notification : il s'ouvre contre la barre des tâches, près des icônes de notification, quel que soit le bord où elle se trouve (en bas, en haut, à gauche, à droite), même masquée automatiquement. Il s'ouvrait toujours en bas à droite (#44).
+
 ## 2.5.0
 
 Une interface retravaillée dans le détail. La page DDC/CI montre un écran à la fois, ses réglages rangés par famille ; les textes vont à l'essentiel ; l'interface tient face aux noms longs, aux écrans nombreux et aux réglages qui ne répondent pas. Pour signaler un problème, un rapport de diagnostic se copie en un clic.

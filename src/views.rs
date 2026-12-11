@@ -2,6 +2,8 @@
 //! confirmation et identification des écrans.
 
 use super::*;
+use tauri::PhysicalRect;
+use windows::Win32::UI::Shell::{SHAppBarMessage, ABE_BOTTOM, ABE_LEFT, ABE_TOP, ABM_GETTASKBARPOS, APPBARDATA};
 
 pub(crate) const WEBVIEW2_URL: &str = "https://go.microsoft.com/fwlink/p/?LinkId=2124703";
 /// Largeur du panneau ouvert d'un clic sur l'icône de notification.
@@ -123,8 +125,30 @@ pub(crate) fn toggle_flyout(app: &AppHandle) {
     thread::spawn(move || show_flyout(&app));
 }
 
-/// Panneau des écrans (luminosité, réglages DDC/CI, profils), en bas à droite de
-/// l'écran où se trouve le pointeur. Sa page l'ajuste à son contenu ; il se ferme dès
+/// Bord de l'écran qu'occupe la barre des tâches principale, celle de la zone de notification
+/// (`ABE_*`), même masquée automatiquement. En bas si Windows ne répond pas.
+pub(crate) fn taskbar_edge() -> u32 {
+    let mut bar = APPBARDATA { cbSize: size_of::<APPBARDATA>() as u32, ..Default::default() };
+    // SAFETY: `bar` est une APPBARDATA valide dont `cbSize` donne la taille.
+    if unsafe { SHAppBarMessage(ABM_GETTASKBARPOS, &raw mut bar) } == 0 {
+        ABE_BOTTOM
+    } else {
+        bar.uEdge
+    }
+}
+
+/// Place du panneau de taille `size` dans la zone de travail `wa` : contre la barre des
+/// tâches (bord `edge`), au bout où se trouve la zone de notification, à droite d'une barre
+/// horizontale, en bas d'une barre verticale. Il ne déborde pas de la zone de travail.
+pub(crate) fn flyout_at(wa: &PhysicalRect<i32, u32>, size: PhysicalSize<u32>, edge: u32) -> PhysicalPosition<i32> {
+    let (x, y) = (wa.position.x, wa.position.y);
+    let right = (x + wa.size.width as i32 - size.width as i32).max(x);
+    let bottom = (y + wa.size.height as i32 - size.height as i32).max(y);
+    PhysicalPosition::new(if edge == ABE_LEFT { x } else { right }, if edge == ABE_TOP { y } else { bottom })
+}
+
+/// Panneau des écrans (luminosité, réglages DDC/CI, profils), contre la barre des tâches
+/// de l'écran où se trouve le pointeur. Sa page l'ajuste à son contenu ; il se ferme dès
 /// qu'il perd le focus.
 pub(crate) fn show_flyout(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("flyout") {
@@ -149,10 +173,8 @@ pub(crate) fn show_flyout(app: &AppHandle) {
         .and_then(|c| app.monitor_from_point(c.x, c.y).ok().flatten())
         .or_else(|| app.primary_monitor().ok().flatten());
     if let Some(mon) = mon {
-        let (wa, sf) = (mon.work_area(), mon.scale_factor());
-        let x = wa.position.x + wa.size.width as i32 - (w * sf) as i32;
-        let y = wa.position.y + wa.size.height as i32 - (h * sf) as i32;
-        let _ = win.set_position(PhysicalPosition::new(x, y));
+        let sf = mon.scale_factor();
+        let _ = win.set_position(flyout_at(mon.work_area(), PhysicalSize::new((w * sf) as u32, (h * sf) as u32), taskbar_edge()));
     }
     let _ = win.show();
     let _ = win.set_focus();
@@ -373,5 +395,24 @@ mod tests {
         assert_eq!(tiers(0, 60), [0, 10, 20, 30, 40, 50, 60]);
         // Petit écart : des paliers se répètent (non renvoyés), le dernier tombe juste.
         assert_eq!(tiers(19, 14), [19, 19, 18, 17, 16, 15, 14]);
+    }
+
+    #[test]
+    fn flyout_sits_against_the_taskbar() {
+        use windows::Win32::UI::Shell::ABE_RIGHT;
+        // Écran 1920 × 1080 à droite d'un autre ; barre de 48 px ; panneau de 540 × 480 (150 %).
+        let wa = |x, y, w, h| PhysicalRect { position: PhysicalPosition::new(x, y), size: PhysicalSize::new(w, h) };
+        let at = |wa: &PhysicalRect<i32, u32>, edge| {
+            let p = flyout_at(wa, PhysicalSize::new(540, 480), edge);
+            (p.x, p.y)
+        };
+        assert_eq!(at(&wa(1920, 0, 1920, 1032), ABE_BOTTOM), (3300, 552));
+        assert_eq!(at(&wa(1920, 48, 1920, 1032), ABE_TOP), (3300, 48));
+        assert_eq!(at(&wa(1968, 0, 1872, 1080), ABE_LEFT), (1968, 600));
+        assert_eq!(at(&wa(1920, 0, 1872, 1080), ABE_RIGHT), (3252, 600));
+        // Barre masquée automatiquement : la zone de travail est tout l'écran, le bord reste connu.
+        assert_eq!(at(&wa(1920, 0, 1920, 1080), ABE_LEFT), (1920, 600));
+        // Zone de travail plus étroite que le panneau : il commence à son bord, pas avant.
+        assert_eq!(at(&wa(0, 0, 500, 1080), ABE_RIGHT), (0, 600));
     }
 }
