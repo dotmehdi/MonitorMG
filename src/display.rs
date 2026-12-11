@@ -617,8 +617,9 @@ pub fn monitors() -> Res<Vec<Monitor>> {
                 }
             }
             if let Some(gdi) = gdi_name(s.adapterId, s.id) {
-                // GDI exposes the rotated desktop extent used for layout and mode changes.
-                // Some drivers keep the unrotated signal extent in the CCD source mode.
+                // Taille du bureau selon GDI, déjà tournée : celle de la disposition et des
+                // changements de mode. Certains pilotes laissent dans le mode source CCD la
+                // taille du signal, non tournée (2560 × 1440 pour un écran pivoté à 270°).
                 if let Some(dm) = devmode(&gdi, ENUM_CURRENT_SETTINGS.0) {
                     if dm.dmPelsWidth > 0 && dm.dmPelsHeight > 0 {
                         (m.w, m.h) = (dm.dmPelsWidth, dm.dmPelsHeight);
@@ -1749,7 +1750,9 @@ fn saved_config(s: &Snapshot) -> Option<Config> {
     })
 }
 
-/// Older previews can contain the signal dimensions for a rotated display.
+/// Vignettes d'un profil pour l'aperçu. Un profil enregistré avant ce correctif peut garder,
+/// pour un écran tourné à 90 ou 270°, la taille du signal au lieu de celle du bureau : on la
+/// retourne à la lecture, sans modifier le profil.
 pub fn preview_tiles(tiles: &[Tile], snap: &Snapshot) -> Vec<Tile> {
     let mut out = tiles.to_vec();
     let Some(cfg) = saved_config(snap) else { return out };
