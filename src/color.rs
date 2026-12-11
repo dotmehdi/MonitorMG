@@ -9,18 +9,21 @@
 //! alors « aucun profil »). Elles sont cherchées à l'exécution : liées à l'import, elles
 //! empêcheraient MonitorMG de démarrer sur un Windows qui ne les a pas. Sans elles, pas de
 //! profil de couleur. Portée utilisateur : aucun droit administrateur.
+//!
+//! La courbe de calibration d'un profil (VCGT, MS00) est appliquée par le chargeur de
+//! Windows à l'ouverture de session ; sa tâche planifiée n'est exécutable que par les
+//! administrateurs (« Accès refusé » pour un utilisateur). Une courbe MHC2 est appliquée
+//! dès que le profil devient celui par défaut.
 
 use crate::display::{Output, Res};
 use crate::store::t;
+use std::fs;
 use std::io::Read;
-use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
-use std::{fs, process::Command};
 use windows::core::{s, w, BOOL, HRESULT, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{LocalFree, HLOCAL, LUID};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryExW, LOAD_LIBRARY_SEARCH_SYSTEM32};
-use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 use windows::Win32::UI::ColorSystem::*;
 
 /// Classe « écran » des profils et des périphériques (`CLASS_MONITOR`, « mntr »).
@@ -105,8 +108,7 @@ pub fn current(adapter: LUID, source: u32, hdr: bool) -> Option<String> {
 /// Associe le profil installé `name` à l'écran et en fait son profil par défaut pour le
 /// mode affiché, en portée utilisateur. Windows ne lit cette portée que si l'écran est
 /// réglé sur « utiliser mes paramètres » : MonitorMG l'y met, comme la case du panneau
-/// Gestion des couleurs. Le chargeur de calibration de Windows est ensuite relancé : il ne
-/// tourne sinon qu'à l'ouverture de session, et la courbe d'un profil (VCGT) attendrait.
+/// Gestion des couleurs.
 pub fn assign(o: &Output, name: &str) -> Res<()> {
     let a = api().ok_or(t("Windows ne gère pas les profils de couleur par écran", "Windows doesn't manage color profiles per display"))?;
     let profile = HSTRING::from(name);
@@ -116,14 +118,8 @@ pub fn assign(o: &Output, name: &str) -> Res<()> {
         }
         (a.add)(WCS_PROFILE_MANAGEMENT_SCOPE_CURRENT_USER, PCWSTR(profile.as_ptr()), o.adapter, o.source, true.into(), o.hdr.into())
             .ok()
-            .map_err(|e| e.message())?;
+            .map_err(|e| e.message())
     }
-    // Tâche de Windows exécutable sans élévation ; un échec ne défait pas l'association.
-    let _ = Command::new(windows_dir().join(r"System32\schtasks.exe"))
-        .args(["/run", "/tn", r"\Microsoft\Windows\WindowsColorSystem\Calibration Loader"])
-        .creation_flags(CREATE_NO_WINDOW.0)
-        .spawn();
-    Ok(())
 }
 
 #[cfg(test)]
@@ -158,3 +154,4 @@ mod tests {
         }
     }
 }
+

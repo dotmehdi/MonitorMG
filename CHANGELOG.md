@@ -4,7 +4,7 @@
 
 ### Nouveautés
 
-- **Profil de couleur par écran** (Disposition, inspecteur de l'écran) : choisissez le profil ICC d'un écran, en SDR et en HDR. Windows l'oublie quand l'écran revient par un dock ou un autre port, qu'il voit comme un nouvel écran ; MonitorMG le réassocie à chaque branchement et relance le chargeur de calibration de Windows. « Celui de Windows » laisse Windows décider. Sous Windows 11 et Windows 10 récents, sans droits administrateur.
+- **Profil de couleur par écran** (Disposition, inspecteur de l'écran) : choisissez le profil ICC d'un écran, en SDR et en HDR. Windows l'oublie quand l'écran revient par un dock ou un autre port, qu'il voit comme un nouvel écran ; MonitorMG le réassocie à chaque branchement. « Celui de Windows » laisse Windows décider. Windows applique la courbe de calibration du profil (VCGT, MS00) à l'ouverture de session suivante, une courbe MHC2 aussitôt. Sous Windows 11 et Windows 10 récents, sans droits administrateur.
 
 ## 2.5.0
 
