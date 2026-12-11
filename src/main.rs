@@ -224,7 +224,7 @@ async fn state(app: AppHandle) -> Res<View> {
                 id: p.id.clone(),
                 name: p.name.clone(),
                 hotkey: p.hotkey.clone(),
-                tiles: p.tiles.clone(),
+                tiles: display::preview_tiles(&p.tiles, &p.snap),
                 active: p.sig == sig,
                 auto: p.auto,
                 triggers: p.triggers.clone(),
