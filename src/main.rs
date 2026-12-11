@@ -359,6 +359,30 @@ async fn set_color_profile(app: AppHandle, key: String, name: Option<String>) ->
     r
 }
 
+/// Installe un profil de couleur choisi sur le disque, puis l'associe à l'écran comme
+/// `set_color_profile`. Le fichier arrive brut ; son nom et la clé de l'écran dans les
+/// en-têtes `x-file` et `x-key` (encodés comme une URL) : pas de chemin venu de l'interface.
+#[tauri::command]
+async fn color_import(app: AppHandle, request: tauri::ipc::Request<'_>) -> Res<()> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else {
+        return Err(t("Fichier illisible", "Unreadable file", "无法读取文件").into());
+    };
+    let header = |h: &str| request.headers().get(h).and_then(|v| v.to_str().ok()).map(saver::unescape).unwrap_or_default();
+    let (raw, key) = (header("x-file"), header("x-key"));
+    if !color::available() {
+        return Err(t("Windows ne gère pas les profils de couleur par écran", "Windows doesn't manage color profiles per display", "此 Windows 版本不支持按显示器设置颜色配置文件").into());
+    }
+    let name = match color::install(&raw, bytes) {
+        Ok(n) => n,
+        Err(e) => {
+            note(&app, Level::Error, Src::Window, &tr!("Profil de couleur « {raw} » : installation impossible. {e}", "Color profile “{raw}”: can't install it. {e}", "颜色配置文件「{raw}」：无法安装。{e}"));
+            return Err(e);
+        }
+    };
+    note(&app, Level::Ok, Src::Window, &tr!("Profil de couleur « {name} » installé dans Windows", "Color profile “{name}” installed in Windows", "已在 Windows 中安装颜色配置文件「{name}」"));
+    set_color_profile(app, key, Some(name)).await
+}
+
 /// Ni journal ni rafraîchissement : le curseur envoie ses valeurs pendant le glissement.
 #[tauri::command]
 async fn set_brightness(app: AppHandle, key: String, pct: u32) -> Res<()> {
@@ -1610,6 +1634,7 @@ fn main() {
             set_scale,
             set_hdr,
             set_color_profile,
+            color_import,
             set_brightness,
             ddc_caps,
             ddc_values,

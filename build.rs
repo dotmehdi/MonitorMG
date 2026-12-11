@@ -10,6 +10,7 @@ const COMMANDS: &[&str] = &[
     "set_scale",
     "set_hdr",
     "set_color_profile",
+    "color_import",
     "set_brightness",
     "ddc_caps",
     "ddc_values",

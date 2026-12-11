@@ -107,6 +107,8 @@ const ZH_CN = {
   "Fréquence de rafraîchissement": "刷新率",
   "Plage dynamique étendue": "高动态范围",
   "Profil de couleur": "颜色配置文件",
+  "Importer…": "导入…",
+  "Importer un profil de couleur pour {0}": "为 {0} 导入颜色配置文件",
   "Profil de couleur HDR": "HDR 颜色配置文件",
   "Celui de Windows": "由 Windows 决定",
   "Réassocié à chaque branchement": "每次连接时重新关联",

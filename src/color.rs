@@ -90,6 +90,69 @@ pub fn installed() -> Vec<String> {
     v
 }
 
+/// Un profil plus lourd n'est pas un profil d'écran (quelques Ko à quelques Mo d'ordinaire).
+const MAX_PROFILE: usize = 16 * 1024 * 1024;
+
+/// Contenu d'un profil d'écran valide : en-tête ICC complet, classe « mntr », signature
+/// « acsp », taille annoncée cohérente avec le fichier.
+fn valid_profile(bytes: &[u8]) -> bool {
+    let declared = bytes.get(..4).map_or(0, |b| u32::from_be_bytes([b[0], b[1], b[2], b[3]]) as usize);
+    bytes.len() >= 128 && bytes.len() <= MAX_PROFILE && display_header(bytes) && (128..=bytes.len()).contains(&declared)
+}
+
+/// Nom de fichier sûr pour le dossier des couleurs : sans chemin ni caractère interdit,
+/// avec l'extension `.icc` ou `.icm` (`.icc` ajoutée au besoin), 100 caractères au plus.
+fn file_name(raw: &str) -> String {
+    let base = raw.rsplit(['/', '\\']).next().unwrap_or_default();
+    let clean: String = base.chars().filter(|c| !c.is_control() && !r#"<>:"/\|?*"#.contains(*c)).take(100).collect();
+    let clean = clean.trim().trim_end_matches('.');
+    let icc = Path::new(clean).extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("icc") || e.eq_ignore_ascii_case("icm"));
+    match (clean.is_empty(), icc) {
+        (true, _) => "Profil.icc".into(),
+        (false, true) => clean.into(),
+        (false, false) => format!("{clean}.icc"),
+    }
+}
+
+/// `name`, ou « nom (2).icc », « nom (3).icc »… si le nom est déjà pris : un profil
+/// installé n'est jamais remplacé.
+fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> Option<String> {
+    if !taken(name) {
+        return Some(name.into());
+    }
+    let p = Path::new(name);
+    let (stem, ext) = (p.file_stem()?.to_str()?, p.extension()?.to_str()?);
+    (2..100).map(|n| format!("{stem} ({n}).{ext}")).find(|n| !taken(n))
+}
+
+/// Installe un profil d'écran reçu de l'interface dans le dossier des couleurs de Windows
+/// (`InstallColorProfileW`, sans droits d'administrateur : les utilisateurs peuvent y
+/// ajouter un fichier, pas en remplacer un). Renvoie le nom du fichier installé ; le même
+/// profil déjà installé sous ce nom est repris tel quel.
+pub fn install(raw_name: &str, bytes: &[u8]) -> Res<String> {
+    if !valid_profile(bytes) {
+        return Err(t("Ce fichier n'est pas un profil de couleur d'écran", "This file isn't a display color profile", "此文件不是显示器颜色配置文件").into());
+    }
+    let dir = windows_dir().join(r"System32\spool\drivers\color");
+    let wanted = file_name(raw_name);
+    if fs::read(dir.join(&wanted)).is_ok_and(|b| b == bytes) {
+        return Ok(wanted);
+    }
+    let name = free_name(&wanted, |n| dir.join(n).exists()).ok_or(t("Trop de profils portent déjà ce nom", "Too many profiles already have this name", "同名的配置文件太多"))?;
+    // InstallColorProfileW copie un fichier : celui-ci passe par un dossier temporaire.
+    let tmp = std::env::temp_dir().join("MonitorMG-icc");
+    fs::create_dir_all(&tmp).map_err(|e| e.to_string())?;
+    let src = tmp.join(&name);
+    fs::write(&src, bytes).map_err(|e| e.to_string())?;
+    let ok = unsafe { InstallColorProfileW(PCWSTR::null(), &HSTRING::from(src.as_os_str())) }.as_bool();
+    let err = windows::core::Error::from_thread().message();
+    let _ = fs::remove_file(&src);
+    if !ok || !installed().contains(&name) {
+        return Err(tr!("Windows n'a pas installé le profil. {err}", "Windows didn't install the profile. {err}", "Windows 未能安装该配置文件。{err}"));
+    }
+    Ok(name)
+}
+
 /// Profil de couleur par défaut d'un écran pour le mode affiché (HDR ou SDR), dans la
 /// portée que Windows applique (utilisateur ou système). `None` sans profil.
 pub fn current(adapter: LUID, source: u32, hdr: bool) -> Option<String> {
@@ -136,6 +199,34 @@ mod tests {
         assert!(!display_header(&head));
         assert!(!display_header(b"mntr"));
         assert_eq!(MONITOR, 0x6D6E_7472);
+    }
+
+    #[test]
+    fn imported_profiles_are_checked_and_never_replace_another() {
+        // Profil minimal : taille annoncée, classe « mntr », signature « acsp ».
+        let mut icc = vec![0u8; 200];
+        icc[..4].copy_from_slice(&200u32.to_be_bytes());
+        icc[12..16].copy_from_slice(b"mntr");
+        icc[36..40].copy_from_slice(b"acsp");
+        assert!(valid_profile(&icc));
+        let mut printer = icc.clone();
+        printer[12..16].copy_from_slice(b"prtr");
+        assert!(!valid_profile(&printer));
+        let mut lying = icc.clone();
+        lying[..4].copy_from_slice(&5000u32.to_be_bytes());
+        assert!(!valid_profile(&lying));
+        assert!(!valid_profile(&icc[..100]));
+        // Noms : pas de chemin, pas de caractère interdit, toujours .icc ou .icm.
+        assert_eq!(file_name(r"C:\Users\x\AORUS FO32U2.icm"), "AORUS FO32U2.icm");
+        assert_eq!(file_name("../../evil?.ICC"), "evil.ICC");
+        assert_eq!(file_name("calibration"), "calibration.icc");
+        assert_eq!(file_name("profil.txt"), "profil.txt.icc");
+        assert_eq!(file_name(" ..\t"), "Profil.icc");
+        // Nom déjà pris : un numéro, jamais de remplacement.
+        let taken = ["a.icc", "a (2).icc"];
+        assert_eq!(free_name("b.icc", |n| taken.contains(&n)).as_deref(), Some("b.icc"));
+        assert_eq!(free_name("a.icc", |n| taken.contains(&n)).as_deref(), Some("a (3).icc"));
+        assert_eq!(free_name("a.icc", |_| true), None);
     }
 
     /// Lecture seule : profils installés et profil actuel de chaque écran actif.

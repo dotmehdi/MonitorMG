@@ -2,6 +2,10 @@
 
 ## Non publié
 
+### Nouveautés
+
+- **Importer un profil de couleur** : dans l'inspecteur d'un écran (Disposition), « Importer… » à côté de la liste des profils de couleur. Le fichier `.icc` ou `.icm` choisi est vérifié (un profil d'écran, rien d'autre), installé dans Windows sans droits d'administrateur, puis associé à l'écran et retenu par MonitorMG comme les autres. Un profil déjà installé n'est jamais remplacé : un autre fichier du même nom reçoit un numéro.
+
 ### Corrections
 
 - Deux profils ne peuvent plus s'appliquer au branchement des mêmes écrans : seul le premier de la liste le faisait, sans prévenir. Activer l'option sur un second est refusé, avec le nom de celui qui l'a déjà ; un profil remplacé par un affichage déjà couvert la perd, et l'activité le signale. Les profils d'un dock branché tantôt sur les écrans de la maison, tantôt sur ceux du bureau ne sont pas concernés : leurs modèles diffèrent. Un fichier de réglages qui en contenait deux garde l'option sur le premier seulement, celui qui s'appliquait déjà.

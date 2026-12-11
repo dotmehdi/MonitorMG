@@ -333,7 +333,27 @@ function colorRow(m) {
     el("option", { value: "", selected: !chosen, text: t("Celui de Windows") }),
     ...list.map((n) => el("option", { value: n, selected: n === chosen, text: n })),
   );
-  return row(label, hint, pick, true);
+  const add = el("button", { class: "btn", id: "insp-icc-import", "aria-label": t("Importer un profil de couleur pour {0}", m.name), onclick: () => importColorProfile(m) }, icon(""), t("Importer…"));
+  return row(label, hint, el("span", { class: "range-inputs" }, pick, add), true);
+}
+
+/** Installe dans Windows un profil choisi sur le disque (envoyé brut, son nom dans un
+ *  en-tête) et l'associe à l'écran ; Windows refuse ce qui n'est pas un profil d'écran. */
+function importColorProfile(m) {
+  const input = $("#icc-file");
+  input.value = "";
+  input.onchange = async () => {
+    const f = input.files[0];
+    if (!f) return;
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    try {
+      await invoke("color_import", bytes, { headers: { "x-file": encodeURIComponent(f.name), "x-key": encodeURIComponent(m.key) } });
+    } catch (e) {
+      toast(String(e), "error");
+    }
+    refreshSoon();
+  };
+  input.click();
 }
 
 /** Écrans dupliqués : une tuile pour tous, on choisit ici celui à régler. */

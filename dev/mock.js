@@ -183,7 +183,7 @@
   window.__emit = (name, payload) => window.__events?.[name]?.({ payload });
   window.__TAURI__ = {
     core: {
-      async invoke(cmd, args) {
+      async invoke(cmd, args, opts) {
         console.log("invoke", cmd, args);
         await delay({ state: 30, set_brightness: 50, ddc_set: 50, ddc_values: 150, flyout_fit: 0, ddc_caps: 1500 }[cmd] ?? 400); // DDC/CI : ~50 ms par écriture
         if (cmd === "state") return structuredClone(state);
@@ -250,6 +250,14 @@
         }
         if (cmd === "set_screen") return structuredClone((state.screens[args.key] = { ...args.screen, caps: state.screens[args.key]?.caps ?? {} }));
         if (cmd === "set_panel") state.panel = args.panel;
+        // Profil importé : comme le backend, installé (nom repris du fichier) puis associé.
+        if (cmd === "color_import") {
+          const name = decodeURIComponent(opts.headers["x-file"]);
+          if (!/\.ic[cm]$/i.test(name)) throw L("Ce fichier n'est pas un profil de couleur d'écran", "This file isn't a display color profile");
+          if (!state.icc_profiles.includes(name)) state.icc_profiles.push(name);
+          args = { key: decodeURIComponent(opts.headers["x-key"]), name };
+          cmd = "set_color_profile";
+        }
         if (cmd === "set_color_profile") {
           const m = state.monitors.find((x) => x.key === args.key);
           state.screens[args.key][m.hdr ? "icc_hdr" : "icc"] = args.name;

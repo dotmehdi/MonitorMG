@@ -124,6 +124,8 @@ const EN = {
   "Fréquence de rafraîchissement": "Refresh rate",
   "Plage dynamique étendue": "High dynamic range",
   "Profil de couleur": "Color profile",
+  "Importer…": "Import…",
+  "Importer un profil de couleur pour {0}": "Import a color profile for {0}",
   "Profil de couleur HDR": "HDR color profile",
   "Celui de Windows": "Set by Windows",
   "Réassocié à chaque branchement": "Reassigned on every connection",
