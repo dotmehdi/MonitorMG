@@ -475,8 +475,7 @@ fn raw_modes(gdi: &[u16]) -> RawModes {
 
 /// Modes proposés par le pilote, groupés par résolution, du plus grand au plus petit.
 /// `key` identifie l'écran : un nom GDI (\\.\DISPLAY2) peut passer d'un écran à l'autre.
-fn gdi_modes(key: &str, gdi: &[u16], cur: (u32, u32)) -> (Vec<Mode>, u32) {
-    let hz = devmode(gdi, ENUM_CURRENT_SETTINGS.0).map_or(0, |d| d.dmDisplayFrequency);
+fn gdi_modes(key: &str, gdi: &[u16], cur: (u32, u32)) -> Vec<Mode> {
     let map = lock(&MODES).entry(format!("{key}|{}", wstr(gdi))).or_insert_with(|| raw_modes(gdi)).clone();
     // Selon le pilote, la liste suit l'orientation native : on la tourne si besoin.
     let swap = !map.contains_key(&cur) && map.contains_key(&(cur.1, cur.0));
@@ -489,7 +488,7 @@ fn gdi_modes(key: &str, gdi: &[u16], cur: (u32, u32)) -> (Vec<Mode>, u32) {
         })
         .collect();
     modes.sort_by_key(|m| std::cmp::Reverse((m.w as u64 * m.h as u64, m.w)));
-    (modes, hz)
+    modes
 }
 
 /// Échelle actuelle, recommandée et proposées d'un écran, comme la page Paramètres de Windows.
@@ -618,7 +617,16 @@ pub fn monitors() -> Res<Vec<Monitor>> {
                 }
             }
             if let Some(gdi) = gdi_name(s.adapterId, s.id) {
-                (m.modes, m.hz) = gdi_modes(&m.key, &gdi, (m.w, m.h));
+                // Taille du bureau selon GDI, déjà tournée : celle de la disposition et des
+                // changements de mode. Certains pilotes laissent dans le mode source CCD la
+                // taille du signal, non tournée (2560 × 1440 pour un écran pivoté à 270°).
+                if let Some(dm) = devmode(&gdi, ENUM_CURRENT_SETTINGS.0) {
+                    if dm.dmPelsWidth > 0 && dm.dmPelsHeight > 0 {
+                        (m.w, m.h) = (dm.dmPelsWidth, dm.dmPelsHeight);
+                    }
+                    m.hz = dm.dmDisplayFrequency;
+                }
+                m.modes = gdi_modes(&m.key, &gdi, (m.w, m.h));
             }
             m.scale = scale_info(s.adapterId, s.id);
             m.hdr = hdr_info(t.adapterId, t.id);
@@ -1742,6 +1750,29 @@ fn saved_config(s: &Snapshot) -> Option<Config> {
     })
 }
 
+/// Vignettes d'un profil pour l'aperçu. Un profil enregistré avant ce correctif peut garder,
+/// pour un écran tourné à 90 ou 270°, la taille du signal au lieu de celle du bureau : on la
+/// retourne à la lecture, sans modifier le profil.
+pub fn preview_tiles(tiles: &[Tile], snap: &Snapshot) -> Vec<Tile> {
+    let mut out = tiles.to_vec();
+    let Some(cfg) = saved_config(snap) else { return out };
+    for tile in &mut out {
+        let mut paths = cfg.paths.iter().filter(|p| source_mode(&cfg, p)
+            .is_some_and(|m| (m.position.x, m.position.y) == (tile.x, tile.y)));
+        let Some(p) = paths.next() else { continue };
+        if paths.next().is_some() || !matches!(p.targetInfo.rotation,
+            DISPLAYCONFIG_ROTATION_ROTATE90 | DISPLAYCONFIG_ROTATION_ROTATE270) { continue }
+        if let Some(mode) = cfg.modes.get(tgt_idx(p) as usize)
+            .filter(|m| m.infoType == DISPLAYCONFIG_MODE_INFO_TYPE_TARGET) {
+            let signal = unsafe { mode.Anonymous.targetMode.targetVideoSignalInfo.activeSize };
+            if (tile.w, tile.h) == (signal.cx, signal.cy) {
+                std::mem::swap(&mut tile.w, &mut tile.h);
+            }
+        }
+    }
+    out
+}
+
 /// Écrans d'un profil : clé et coin haut gauche de chacun, dans l'ordre des chemins.
 pub fn placed(s: &Snapshot) -> Vec<(String, Option<(i32, i32)>)> {
     let Some(cfg) = saved_config(s) else { return Vec::new() };
@@ -1901,6 +1932,30 @@ mod tests {
 
     const VALIDATE: SET_DISPLAY_CONFIG_FLAGS =
         SET_DISPLAY_CONFIG_FLAGS(SDC_VALIDATE.0 | SDC_USE_SUPPLIED_DISPLAY_CONFIG.0 | SDC_ALLOW_CHANGES.0);
+
+    #[test]
+    fn portrait_preview_from_older_profiles_is_rotated_only_once() {
+        let mut path = DISPLAYCONFIG_PATH_INFO::default();
+        path.sourceInfo.Anonymous.modeInfoIdx = 0;
+        path.targetInfo.Anonymous.modeInfoIdx = 1;
+        path.targetInfo.rotation = DISPLAYCONFIG_ROTATION_ROTATE270;
+        let source = DISPLAYCONFIG_MODE_INFO { infoType: DISPLAYCONFIG_MODE_INFO_TYPE_SOURCE, ..Default::default() };
+        let mut target = DISPLAYCONFIG_MODE_INFO { infoType: DISPLAYCONFIG_MODE_INFO_TYPE_TARGET, ..Default::default() };
+        let mut timing = DISPLAYCONFIG_TARGET_MODE::default();
+        timing.targetVideoSignalInfo.activeSize.cx = 2560;
+        timing.targetVideoSignalInfo.activeSize.cy = 1440;
+        target.Anonymous.targetMode = timing;
+        let snap = Snapshot {
+            paths: vec![hex(&path)],
+            modes: vec![hex(&source), hex(&target)],
+            ..Default::default()
+        };
+        let legacy = Tile { name: "Display".into(), x: 0, y: 0, w: 2560, h: 1440, hz: 180, primary: false };
+        let fixed = preview_tiles(&[legacy], &snap);
+        assert_eq!((fixed[0].w, fixed[0].h), (1440, 2560));
+        let again = preview_tiles(&fixed, &snap);
+        assert_eq!((again[0].w, again[0].h), (1440, 2560));
+    }
 
     #[test]
     fn hex_roundtrip() {

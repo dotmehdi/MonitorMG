@@ -8,6 +8,7 @@
 
 ### Corrections
 
+- Disposition : un écran en portrait est dessiné en portrait, même quand le pilote donne à Windows la taille du signal, non tournée (constaté avec un écran pivoté à 270°). Les aperçus des profils déjà enregistrés sont corrigés à l'affichage.
 - Panneau de la zone de notification : il s'ouvre contre la barre des tâches, près des icônes de notification, quel que soit le bord où elle se trouve (en bas, en haut, à gauche, à droite), même masquée automatiquement. Il s'ouvrait toujours en bas à droite (#44).
 
 ## 2.5.0
