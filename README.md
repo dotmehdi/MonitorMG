@@ -4,7 +4,7 @@
 
 > **Avant-propos.** MonitorMG est né d'un besoin personnel : piloter mes écrans sous Windows sans multiplier les allers-retours dans les Paramètres. Le projet est entièrement « vibe-codé » : son code a été écrit par une IA, sous ma direction. Je ne prétends donc pas être le développeur principal de cet outil ; je le partage tel quel, au cas où il rendrait service à d'autres.
 
-Gérez vos écrans sous Windows 10 et 11 sans passer par les Paramètres : activez ou désactivez un écran, placez-le, réglez luminosité, résolution, fréquence, orientation, mise à l'échelle et HDR. Pilotez aussi les commandes DDC/CI de vos écrans (contraste, volume, entrée, préréglage couleur, alimentation…) depuis un panneau ouvert d'un clic sur l'icône de notification. Enregistrez des profils d'affichage et rappelez-les en un clic, depuis la zone de notification, un raccourci clavier ou une icône sur le bureau. Réglez enfin, au même endroit, l'éclairage nocturne, l'extinction de l'écran et la mise en veille, et l'économiseur d'écran de Windows : ce sont les réglages de Windows eux-mêmes, sans couche ajoutée.
+Gérez vos écrans sous Windows 10 et 11 sans passer par les Paramètres : activez ou désactivez un écran, placez-le, réglez luminosité, résolution, fréquence, orientation, mise à l'échelle, HDR et profil de couleur. Pilotez aussi les commandes DDC/CI de vos écrans (contraste, volume, entrée, préréglage couleur, alimentation…) depuis un panneau ouvert d'un clic sur l'icône de notification. Enregistrez des profils d'affichage et rappelez-les en un clic, depuis la zone de notification, un raccourci clavier ou une icône sur le bureau. Réglez enfin, au même endroit, l'éclairage nocturne, l'extinction de l'écran et la mise en veille, et l'économiseur d'écran de Windows : ce sont les réglages de Windows eux-mêmes, sans couche ajoutée.
 
 L'interface suit la langue d'affichage de Windows : français, chinois simplifié (Chine ou Singapour), ou anglais pour toute autre langue. L'installateur parle aussi ces trois langues.
 
@@ -39,8 +39,8 @@ Les captures sont prises sur l'aperçu de développement (`dev/serve.js`), avec 
 
 | Édition | Pour qui | Comment |
 | --- | --- | --- |
-| Installateur `MonitorMG-2.5.0-setup.exe` | La plupart des utilisateurs | Double-cliquez. Aucun droit administrateur n'est demandé ; MonitorMG s'installe pour votre compte et apparaît dans le menu Démarrer. |
-| Portable `MonitorMG-2.5.0-portable.zip` | Clé USB, poste sans installation | Décompressez dans un dossier personnel et lancez `MonitorMG.exe`. Profils et journal restent dans le dossier `data`, à côté. |
+| Installateur `MonitorMG-2.6.0-setup.exe` | La plupart des utilisateurs | Double-cliquez. Aucun droit administrateur n'est demandé ; MonitorMG s'installe pour votre compte et apparaît dans le menu Démarrer. |
+| Portable `MonitorMG-2.6.0-portable.zip` | Clé USB, poste sans installation | Décompressez dans un dossier personnel et lancez `MonitorMG.exe`. Profils et journal restent dans le dossier `data`, à côté. |
 
 Prérequis : Microsoft Edge WebView2, déjà présent sur Windows 11. L'installateur l'ajoute si besoin ; pour l'édition portable, [téléchargez-le ici](https://go.microsoft.com/fwlink/p/?LinkId=2124703).
 

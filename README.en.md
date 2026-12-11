@@ -4,7 +4,7 @@
 
 > **Foreword.** MonitorMG was born out of a personal need: controlling my displays on Windows without endless trips through the Settings app. The project is entirely "vibe-coded": its code was written by an AI, under my direction. I therefore don't claim to be the main developer of this tool; I'm sharing it as is, in case it can be useful to others.
 
-Manage your displays on Windows 10 and 11 without going through Settings: enable or disable a display, position it, adjust brightness, resolution, refresh rate, orientation, scaling and HDR. Also drive your displays' DDC/CI controls (contrast, volume, input, color preset, power…) from a panel that opens with one click on the tray icon. Save display profiles and recall them in one click, from the system tray, a keyboard shortcut or a desktop icon. Set night light, screen and sleep timeouts and the Windows screen saver in the same place: these are Windows' own settings, with no added layer.
+Manage your displays on Windows 10 and 11 without going through Settings: enable or disable a display, position it, adjust brightness, resolution, refresh rate, orientation, scaling, HDR and color profile. Also drive your displays' DDC/CI controls (contrast, volume, input, color preset, power…) from a panel that opens with one click on the tray icon. Save display profiles and recall them in one click, from the system tray, a keyboard shortcut or a desktop icon. Set night light, screen and sleep timeouts and the Windows screen saver in the same place: these are Windows' own settings, with no added layer.
 
 The interface follows the Windows display language: French, Simplified Chinese (China or Singapore), or English as the fallback. The installer supports all three languages.
 
@@ -39,8 +39,8 @@ The screenshots are taken from the development preview (`dev/serve.js`), with si
 
 | Edition | Who it's for | How |
 | --- | --- | --- |
-| Installer `MonitorMG-2.5.0-setup.exe` | Most users | Double-click it. No administrator rights are requested; MonitorMG installs for your account and appears in the Start menu. |
-| Portable `MonitorMG-2.5.0-portable.zip` | USB stick, machine without installation | Unzip into a personal folder and run `MonitorMG.exe`. Profiles and the log stay in the `data` folder next to it. |
+| Installer `MonitorMG-2.6.0-setup.exe` | Most users | Double-click it. No administrator rights are requested; MonitorMG installs for your account and appears in the Start menu. |
+| Portable `MonitorMG-2.6.0-portable.zip` | USB stick, machine without installation | Unzip into a personal folder and run `MonitorMG.exe`. Profiles and the log stay in the `data` folder next to it. |
 
 Prerequisite: Microsoft Edge WebView2, already present on Windows 11. The installer adds it if needed; for the portable edition, [download it here](https://go.microsoft.com/fwlink/p/?LinkId=2124703).
 

@@ -2,6 +2,8 @@
 
 ## 2.6.0
 
+Chaque écran retrouve son profil de couleur, même quand Windows le voit revenir par un dock ou un autre port. L'interface existe aussi en chinois simplifié ; les écrans en portrait et le panneau de la zone de notification sont corrigés.
+
 ### Nouveautés
 
 - **Profil de couleur par écran** (Disposition, inspecteur de l'écran) : choisissez le profil ICC d'un écran, en SDR et en HDR. Windows l'oublie quand l'écran revient par un dock ou un autre port, qu'il voit comme un nouvel écran ; MonitorMG le réassocie à chaque branchement. « Celui de Windows » laisse Windows décider. Windows applique la courbe de calibration du profil (VCGT, MS00) à l'ouverture de session suivante, une courbe MHC2 aussitôt. Sous Windows 11 et Windows 10 récents, sans droits administrateur.
@@ -11,6 +13,10 @@
 
 - Disposition : un écran en portrait est dessiné en portrait, même quand le pilote donne à Windows la taille du signal, non tournée (constaté avec un écran pivoté à 270°). Les aperçus des profils déjà enregistrés sont corrigés à l'affichage.
 - Panneau de la zone de notification : il s'ouvre contre la barre des tâches, près des icônes de notification, quel que soit le bord où elle se trouve (en bas, en haut, à gauche, à droite), même masquée automatiquement. Il s'ouvrait toujours en bas à droite (#44).
+
+### Projet
+
+- Dépendances : serde_json 1.0.157, qui corrige trois failles publiées le 6 décembre (RUSTSEC-2026-0649, RUSTSEC-2026-0650, RUSTSEC-2026-0659), dont un dépassement de pile sur un JSON hostile ; MonitorMG lit en JSON la réponse de GitHub quand il cherche une mise à jour. serde, async-executor et pin-project-lite quittent des versions retirées de crates.io.
 
 ## 2.5.0
 
