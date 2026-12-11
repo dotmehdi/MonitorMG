@@ -309,11 +309,31 @@ function renderInspector() {
           onchange: (e) => run("set_hdr", { key: m.key, on: e.target.checked }),
         }),
       ),
+    // Windows associe un profil à la source : un écran dupliqué n'a pas le sien.
+    S.icc_profiles && group.length === 1 && colorRow(m),
   ].filter(Boolean);
   // Une ligne seule en fin de grille prend toute la largeur.
   const narrow = rows.filter((r) => !r.classList.contains("wide"));
   if (narrow.length % 2) narrow.at(-1).classList.add("wide");
   box.append(el("div", { class: "settings" }, ...rows));
+}
+
+/** Profil de couleur pour le mode affiché (HDR ou SDR) : celui choisi ici, que MonitorMG
+ *  réassocie quand Windows l'oublie (dock, autre port), ou celui de Windows. */
+function colorRow(m) {
+  const hdr = m.hdr === true;
+  const chosen = S.screens[m.key]?.[hdr ? "icc_hdr" : "icc"] ?? null;
+  const label = hdr ? t("Profil de couleur HDR") : t("Profil de couleur");
+  // Un profil choisi puis désinstallé reste affiché : c'est encore celui que MonitorMG remet.
+  const list = !chosen || S.icc_profiles.includes(chosen) ? S.icc_profiles : [chosen, ...S.icc_profiles];
+  const hint = chosen ? t("Réassocié à chaque branchement") : m.icc ? t("Windows applique {0}", m.icc) : t("Windows n'en applique aucun");
+  const pick = el(
+    "select",
+    { id: "insp-icc", "aria-label": label, onchange: (e) => run("set_color_profile", { key: m.key, name: e.target.value || null }) },
+    el("option", { value: "", selected: !chosen, text: t("Celui de Windows") }),
+    ...list.map((n) => el("option", { value: n, selected: n === chosen, text: n })),
+  );
+  return row(label, hint, pick, true);
 }
 
 /** Écrans dupliqués : une tuile pour tous, on choisit ici celui à régler. */

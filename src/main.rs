@@ -5,7 +5,8 @@
 //! (`display`), réglages (`store`), fenêtres (`views`), zone de notification (`tray`),
 //! raccourcis (`hotkeys`), surveillance (`watch`), automatismes (`auto`), ligne de commande
 //! (`cli`), mises à jour (`update`), éclairage nocturne de Windows (`nightlight`), écran et
-//! veille (`power`), économiseur d'écran (`saver`). Architecture et règles : docs/DEVELOPPEMENT.md.
+//! veille (`power`), économiseur d'écran (`saver`), profils de couleur (`color`).
+//! Architecture et règles : docs/DEVELOPPEMENT.md.
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -19,6 +20,7 @@ macro_rules! tr {
 
 mod auto;
 mod cli;
+mod color;
 mod dim;
 mod display;
 mod journal;
@@ -152,6 +154,8 @@ struct ExtraView {
 #[derive(Serialize)]
 struct View {
     monitors: Vec<display::Monitor>,
+    /// Profils d'écran installés ; `None` si Windows ne gère pas les profils par écran.
+    icc_profiles: Option<Vec<String>>,
     profiles: Vec<ProfileView>,
     topology: Option<&'static str>,
     autostart: bool,
@@ -240,6 +244,7 @@ async fn state(app: AppHandle) -> Res<View> {
     let undo = lock(&state_of(&app).undo).as_ref().map(|u| u.1.clone());
     Ok(View {
         monitors,
+        icc_profiles: color::available().then(color::installed),
         profiles,
         topology: display::topology(),
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
@@ -313,6 +318,41 @@ async fn set_scale(app: AppHandle, key: String, pct: u32) -> Res<()> {
 async fn set_hdr(app: AppHandle, key: String, on: bool) -> Res<()> {
     let what = tr!("{} : HDR {}", "{}: HDR {}", display::name(&key), if on { t("activé", "on") } else { t("désactivé", "off") });
     from_window(&app, &what, false, || display::set_hdr(&key, on))
+}
+
+/// Profil de couleur d'un écran pour le mode affiché (HDR ou SDR) : associé aussitôt, puis
+/// retenu sous son identité et réassocié quand Windows l'oublie (`recolor`). `None` :
+/// MonitorMG ne s'en occupe plus, l'association de Windows reste telle quelle. Hors `act()` :
+/// l'annulation rétablit la configuration d'affichage, pas les profils de couleur.
+#[tauri::command]
+async fn set_color_profile(app: AppHandle, key: String, name: Option<String>) -> Res<()> {
+    let screen = display::name(&key);
+    let what = match &name {
+        Some(n) => tr!("{screen} : profil de couleur « {n} »", "{screen}: color profile “{n}”"),
+        None => tr!("{screen} : profil de couleur laissé à Windows", "{screen}: color profile left to Windows"),
+    };
+    let r = (|| {
+        let o = display::outputs()?.into_iter().find(|o| o.key == key).ok_or(t("Écran introuvable", "Display not found"))?;
+        if let Some(n) = &name {
+            // Le nom vient de l'interface : seulement un profil d'écran installé.
+            if !color::installed().contains(n) {
+                return Err(t("Ce profil de couleur n'est pas installé", "This color profile isn't installed").into());
+            }
+            color::assign(&o, n)?;
+        }
+        save_with(&app, |s| {
+            s.plugged(&key)?;
+            let sc = s.screen_mut(&key);
+            *if o.hdr { &mut sc.icc_hdr } else { &mut sc.icc } = name.clone();
+            Ok(())
+        })
+    })();
+    match &r {
+        Ok(()) => note(&app, Level::Ok, Src::Window, &what),
+        Err(e) => note(&app, Level::Error, Src::Window, &tr!("{what} : échec. {e}", "{what}: failed. {e}")),
+    }
+    changed(&app);
+    r
 }
 
 /// Ni journal ni rafraîchissement : le curseur envoie ses valeurs pendant le glissement.
@@ -415,9 +455,10 @@ async fn ddc_power(app: AppHandle, key: String, on: Option<bool>) -> Res<u32> {
 async fn set_screen(app: AppHandle, key: String, screen: store::Screen) -> Res<store::Screen> {
     let kept = save_with(&app, |s| {
         s.plugged(&key)?;
-        let (caps, input_hotkey, model) = s.screen(&key).map(|x| (x.caps.clone(), x.input_hotkey.clone(), x.model.clone())).unwrap_or_default();
-        // Le raccourci de bascule d'entrée passe par `input_hotkey`, qui l'enregistre auprès de Windows.
-        let screen = store::Screen { input_hotkey, model, ..screen }.checked(caps)?;
+        let (caps, input_hotkey, icc, icc_hdr, model) = s.screen(&key).map(|x| (x.caps.clone(), x.input_hotkey.clone(), x.icc.clone(), x.icc_hdr.clone(), x.model.clone())).unwrap_or_default();
+        // Le raccourci de bascule d'entrée passe par `input_hotkey`, qui l'enregistre auprès de
+        // Windows ; les profils de couleur par `set_color_profile`, qui les associent.
+        let screen = store::Screen { input_hotkey, icc, icc_hdr, model, ..screen }.checked(caps)?;
         // Le modèle noté ne compte pas : sans autre réglage, les préférences disparaissent.
         if (store::Screen { model: String::new(), ..screen.clone() }) == store::Screen::default() {
             s.screens.remove(&s.id(&key));
@@ -1061,7 +1102,40 @@ fn follow_screens(app: &AppHandle) -> Vec<display::Seen> {
         retune(app);
         register_hotkeys(app);
     }
+    recolor(app);
     seen
+}
+
+/// Profils de couleur choisis dans MonitorMG, réassociés aux écrans que Windows a oubliés :
+/// un dock ou un autre port crée une nouvelle instance de l'écran, sans profil (`color.rs`).
+/// Rien n'est fait pour un écran qui a déjà le sien.
+fn recolor(app: &AppHandle) {
+    // Réglages venus d'un autre PC (édition portable) sur un Windows sans ces API : rien à faire.
+    if !color::available() {
+        return;
+    }
+    let Ok(outputs) = display::outputs() else { return };
+    let wanted: Vec<(display::Output, String)> = {
+        let s = store(app);
+        outputs
+            .into_iter()
+            .filter_map(|o| {
+                let sc = s.screen(&o.key)?;
+                let name = if o.hdr { sc.icc_hdr.clone() } else { sc.icc.clone() }?;
+                Some((o, name))
+            })
+            .collect()
+    };
+    for (o, name) in wanted {
+        if color::current(o.adapter, o.source, o.hdr).is_some_and(|c| c.eq_ignore_ascii_case(&name)) {
+            continue;
+        }
+        let screen = display::name(&o.key);
+        match color::assign(&o, &name) {
+            Ok(()) => note(app, Level::Ok, Src::System, &tr!("Profil de couleur « {name} » réassocié à {screen}", "Color profile “{name}” reassigned to {screen}")),
+            Err(e) => note(app, Level::Error, Src::System, &tr!("Profil de couleur « {name} » pour {screen} : échec. {e}", "Color profile “{name}” for {screen}: failed. {e}")),
+        }
+    }
 }
 
 /// Même rattachement, MonitorMG fermé : raccourci bureau ou ligne de commande.
@@ -1511,6 +1585,7 @@ fn main() {
             set_rotation,
             set_scale,
             set_hdr,
+            set_color_profile,
             set_brightness,
             ddc_caps,
             ddc_values,

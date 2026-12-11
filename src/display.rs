@@ -128,6 +128,8 @@ pub struct Monitor {
     pub brightness: Option<u32>,
     /// Luminosité logicielle : l'écran ne répond ni en DDC/CI ni en WMI, un voile l'assombrit.
     pub soft: bool,
+    /// Profil de couleur que Windows applique à l'écran, pour le mode affiché (HDR ou SDR).
+    pub icc: Option<String>,
 }
 
 /// Vignette d'un écran dans un profil, pour l'aperçu.
@@ -595,6 +597,7 @@ pub fn monitors() -> Res<Vec<Monitor>> {
             hdr: None,
             brightness: None,
             soft: false,
+            icc: None,
         };
         if m.active {
             if let Some(sm) = source_mode(&cfg, p) {
@@ -619,6 +622,9 @@ pub fn monitors() -> Res<Vec<Monitor>> {
             }
             m.scale = scale_info(s.adapterId, s.id);
             m.hdr = hdr_info(t.adapterId, t.id);
+            if m.mirror_of.is_none() {
+                m.icc = crate::color::current(s.adapterId, s.id, m.hdr == Some(true));
+            }
             // Un écran dupliqué partage l'image de sa source : un seul voile, celui de la source.
             if let Some((pct, soft)) = level(&m.key).filter(|l| !l.1 || m.mirror_of.is_none()) {
                 (m.brightness, m.soft) = (Some(pct), soft);
@@ -638,6 +644,44 @@ pub struct Seen {
     /// Numéro de série de l'EDID ; vide s'il n'y en a pas.
     pub serial: String,
     pub name: String,
+}
+
+/// Écran actif, de quoi régler son profil de couleur (`color.rs`) : adaptateur et source
+/// pour les API `ColorProfile*`, clé de son instance de périphérique (`DeviceKey`), sous
+/// laquelle Windows range ses profils, et HDR, qui choisit la liste.
+pub struct Output {
+    pub key: String,
+    pub adapter: LUID,
+    pub source: u32,
+    pub device: String,
+    pub hdr: bool,
+}
+
+/// Écrans actifs, chacun seul sur sa source : les API de profil de couleur visent la
+/// source, commune aux écrans dupliqués, qui sont donc laissés de côté.
+pub fn outputs() -> Res<Vec<Output>> {
+    let cfg = query(false)?;
+    let mut keys = Keys::default();
+    let shared = |s: &DISPLAYCONFIG_PATH_SOURCE_INFO| cfg.paths.iter().filter(|q| luid64(q.sourceInfo.adapterId) == luid64(s.adapterId) && q.sourceInfo.id == s.id).count() > 1;
+    let mut out = Vec::new();
+    for p in cfg.paths.iter().filter(|p| is_active(p) && !shared(&p.sourceInfo)) {
+        let (t, s) = (&p.targetInfo, &p.sourceInfo);
+        let path = info::<DISPLAYCONFIG_TARGET_DEVICE_NAME>(GET_TARGET_NAME, t.adapterId, t.id).map(|n| wstr(&n.monitorDevicePath)).unwrap_or_default();
+        let Some(device) = gdi_name(s.adapterId, s.id).and_then(|g| device_key(&g, &path)) else { continue };
+        out.push(Output { key: keys.of(p), adapter: s.adapterId, source: s.id, device, hdr: hdr_info(t.adapterId, t.id) == Some(true) });
+    }
+    Ok(out)
+}
+
+/// `DeviceKey` de l'écran `path` (chemin d'interface) parmi ceux de la source GDI `gdi`.
+fn device_key(gdi: &[u16], path: &str) -> Option<String> {
+    (0..)
+        .map_while(|i| {
+            let mut d = DISPLAY_DEVICEW { cb: size_of::<DISPLAY_DEVICEW>() as u32, ..Default::default() };
+            unsafe { EnumDisplayDevicesW(PCWSTR(gdi.as_ptr()), i, &mut d, EDD_GET_DEVICE_INTERFACE_NAME) }.as_bool().then_some(d)
+        })
+        .find(|d| wstr(&d.DeviceID).eq_ignore_ascii_case(path))
+        .map(|d| wstr(&d.DeviceKey))
 }
 
 /// Écrans branchés, actifs ou non, avec le modèle et le numéro de série de leur EDID :

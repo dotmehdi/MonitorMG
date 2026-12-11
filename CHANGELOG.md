@@ -2,6 +2,10 @@
 
 ## 2.6.0
 
+### Nouveautés
+
+- **Profil de couleur par écran** (Disposition, inspecteur de l'écran) : choisissez le profil ICC d'un écran, en SDR et en HDR. Windows l'oublie quand l'écran revient par un dock ou un autre port, qu'il voit comme un nouvel écran ; MonitorMG le réassocie à chaque branchement. « Celui de Windows » laisse Windows décider. Windows applique la courbe de calibration du profil (VCGT, MS00) à l'ouverture de session suivante, une courbe MHC2 aussitôt. Sous Windows 11 et Windows 10 récents, sans droits administrateur.
+
 ### Corrections
 
 - Panneau de la zone de notification : il s'ouvre contre la barre des tâches, près des icônes de notification, quel que soit le bord où elle se trouve (en bas, en haut, à gauche, à droite), même masquée automatiquement. Il s'ouvrait toujours en bas à droite (#44).
