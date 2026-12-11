@@ -16,16 +16,16 @@
   ]);
   const laptop = modes([[2560, 1600, [165, 60]], [1920, 1200, [165, 60]], [1680, 1050, [60]]]);
   const builtin = L("Écran intégré", "Built-in display");
-  const mon = (o) => ({ mirror_of: null, rotation: 0, modes: [], scale: null, hdr: null, brightness: null, soft: false, x: 0, y: 0, hz: 0, internal: false, primary: false, ...o });
+  const mon = (o) => ({ mirror_of: null, rotation: 0, modes: [], scale: null, hdr: null, brightness: null, soft: false, icc: null, x: 0, y: 0, hz: 0, internal: false, primary: false, ...o });
   const scenarios = {
     desk: [
       mon({ key: "a", name: "AORUS FO32U2", connector: "DisplayPort", active: true, primary: true, w: 3840, h: 2160, hz: 200, native: [3840, 2160], modes: fourK, scale: { current: 200, recommended: 150, options: [100, 125, 150, 175, 200, 225, 250, 300] }, hdr: false, brightness: 60 }),
       mon({ key: "b", name: "BenQ EW3270U", connector: "DisplayPort", active: false, w: 3840, h: 2160, native: [3840, 2160] }),
     ],
     dock: [
-      mon({ key: "a", name: "DELL U2723QE", connector: "USB-C", active: true, primary: true, w: 3840, h: 2160, hz: 60, native: [3840, 2160], modes: fourK, scale: { current: 150, recommended: 150, options: [100, 125, 150, 175, 200, 225, 250, 300] }, hdr: false, brightness: 75 }),
+      mon({ key: "a", name: "DELL U2723QE", connector: "USB-C", active: true, primary: true, w: 3840, h: 2160, hz: 60, native: [3840, 2160], modes: fourK, scale: { current: 150, recommended: 150, options: [100, 125, 150, 175, 200, 225, 250, 300] }, hdr: false, brightness: 75, icc: "U2723QE calibré.icm" }),
       mon({ key: "b", name: builtin, connector: L("Intégré", "Built-in"), internal: true, active: true, x: -2560, y: 560, w: 2560, h: 1600, hz: 165, native: [2560, 1600], modes: laptop, scale: { current: 150, recommended: 150, options: [100, 125, 150, 175, 200] }, brightness: 40 }),
-      mon({ key: "c", name: "LG 27UL850", connector: "HDMI", active: true, x: 3840, y: -400, w: 2160, h: 3840, hz: 60, rotation: 90, native: [3840, 2160], modes: fourK.map((m) => ({ ...m, w: m.h, h: m.w })), scale: { current: 150, recommended: 150, options: [100, 125, 150, 175, 200] }, hdr: true, brightness: 80, soft: true }),
+      mon({ key: "c", name: "LG 27UL850", connector: "HDMI", active: true, x: 3840, y: -400, w: 2160, h: 3840, hz: 60, rotation: 90, native: [3840, 2160], modes: fourK.map((m) => ({ ...m, w: m.h, h: m.w })), scale: { current: 150, recommended: 150, options: [100, 125, 150, 175, 200] }, hdr: true, brightness: 80, soft: true, icc: "LG 27UL850 HDR.icc" }),
       mon({ key: "d", name: "Samsung Odyssey G5", connector: "DisplayPort", active: false, w: 2560, h: 1440, native: [2560, 1440] }),
     ],
     // Dupliquer : même image, chaque écran garde sa luminosité et son HDR.
@@ -79,6 +79,8 @@
   state.update_step = state.update ? q.get("step") : null;
   state.auto_update = { download: false, install: false, silent: true, keep_data: true };
   state.advanced = { wmi_wait: 5 };
+  // ?icc=none : Windows sans les API de profil de couleur par écran.
+  state.icc_profiles = q.get("icc") === "none" ? null : ["AdobeRGB1998.icc", "CalibratedDisplayProfile-9.icc", "LG 27UL850 HDR.icc", "sRGB Color Space Profile.icm", "U2723QE calibré.icm"];
   // ?night=none : jamais enregistré sur ce PC.
   state.night = q.get("night") === "none" ? null : { on: true, strength: 62, schedule: true, sun: false, start: 21 * 60 + 30, end: 7 * 60, located: false };
   state.night_hotkey = null;
@@ -122,9 +124,9 @@
   // Capacités relevées sur un AORUS FO32U2 réel.
   const aorus = { 2: [], 4: [], 5: [], 6: [], 8: [], 11: [], 12: [], 16: [], 18: [], 20: [4, 5, 7, 8, 11], 22: [], 24: [], 26: [], 82: [], 96: [1, 3, 15, 17], 98: [], 135: [], 141: [1, 2], 172: [], 174: [], 178: [], 182: [], 198: [], 200: [], 202: [], 204: [1, 2, 3, 4, 6, 10, 13], 214: [1, 4, 5], 223: [], 253: [], 255: [] };
   const feat = (code, o = {}) => ({ code, range: [0, 100], linked: false, stop: 100, ...o });
-  const screen = (o) => ({ name: "", hidden: false, blocked: false, vcp: null, range: [0, 100], features: [], caps: {}, inputs: null, input_hotkey: null, ...o });
+  const screen = (o) => ({ name: "", hidden: false, blocked: false, vcp: null, range: [0, 100], features: [], caps: {}, inputs: null, input_hotkey: null, icc: null, icc_hdr: null, ...o });
   state.screens = {
-    a: screen({ caps: aorus, features: [feat(0x12), feat(0x62), feat(0x60), feat(0x14), feat(0xd6)], inputs: [15, 17], input_hotkey: "Ctrl+Alt+KeyK" }),
+    a: screen({ caps: aorus, features: [feat(0x12), feat(0x62), feat(0x60), feat(0x14), feat(0xd6)], inputs: [15, 17], input_hotkey: "Ctrl+Alt+KeyK", icc: "U2723QE calibré.icm" }),
     c: screen({ name: L("Vertical", "Vertical"), caps: { 16: [], 18: [], 98: [], 214: [1, 4, 5] }, features: [feat(0x12, { linked: true, stop: 60 })] }),
   };
   const ddc = { 0x12: 50, 0x62: 2, 0x60: 15, 0x14: 5, 0xd6: 1 };
@@ -148,6 +150,10 @@
       mon({ key: "f", name: "PHL 346B1C", connector: "Thunderbolt", active: false, w: 3440, h: 1440, native: [3440, 1440] }),
     ];
     const big = L("Visioconférence avec partage d'écran 4K", "Video call with 4K screen sharing on top");
+    // Nom donné par DisplayCAL : modèle, date, point blanc, courbe, type de profil.
+    const dcal = "HP 324ph #1 2026-12-07 22-41 D6500 2.2 F-S XYZLUT+MTX.icm";
+    state.icc_profiles?.push(dcal);
+    state.monitors[0].icc = dcal;
     state.profiles = [
       { id: "1", name: big, hotkey: "Ctrl+Alt+Shift+Super+Numpad7", tiles: tiles(state.monitors), active: true, auto: true },
       { id: "2", name: "A", hotkey: null, tiles: [{ name: builtin, x: 0, y: 0, w: 1920, h: 1200, hz: 60, primary: true }], active: false, auto: false },
@@ -156,7 +162,7 @@
     state.profiles.forEach((p) => (p.extras = extras(pct(500), L("activé", "on"), pct(100), 148)));
     state.profiles.forEach((p, i) => (p.triggers = triggers(i ? {} : { exe: "Microsoft Flight Simulator 2024 Premium Deluxe Edition Launcher.exe", power: "ac", at: 23 * 60 + 59 })));
     state.screens = {
-      a: screen({ name: L("Écran gauche au-dessus de la station USB", "Left display, above the USB dock station"), caps: aorus, features: [0x12, 0x62, 0x60, 0x14, 0xd6, 0x16, 0x18, 0x1a, 0x87, 0x8d, 0xcc, 0xdc, 0xfd].map((c) => feat(c, c === 0x62 ? { linked: true, stop: 1 } : {})), inputs: [15, 17], input_hotkey: "Ctrl+Alt+Shift+Super+Numpad7" }),
+      a: screen({ name: L("Écran gauche au-dessus de la station USB", "Left display, above the USB dock station"), caps: aorus, features: [0x12, 0x62, 0x60, 0x14, 0xd6, 0x16, 0x18, 0x1a, 0x87, 0x8d, 0xcc, 0xdc, 0xfd].map((c) => feat(c, c === 0x62 ? { linked: true, stop: 1 } : {})), inputs: [15, 17], input_hotkey: "Ctrl+Alt+Shift+Super+Numpad7", icc: dcal }),
       b: screen({ caps: { ...aorus, 96: [1, 2, 3, 4, 15, 16, 17, 18, 27], 20: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13] }, features: [feat(0x60), feat(0x14)] }),
     };
     for (const m of state.monitors) state.screens[m.key] ??= screen({});
@@ -244,6 +250,11 @@
         }
         if (cmd === "set_screen") return structuredClone((state.screens[args.key] = { ...args.screen, caps: state.screens[args.key]?.caps ?? {} }));
         if (cmd === "set_panel") state.panel = args.panel;
+        if (cmd === "set_color_profile") {
+          const m = state.monitors.find((x) => x.key === args.key);
+          state.screens[args.key][m.hdr ? "icc_hdr" : "icc"] = args.name;
+          if (args.name) m.icc = args.name;
+        }
         if (cmd === "flyout_fit") document.body.style.height = `${args.h}px`;
         return null;
       },
