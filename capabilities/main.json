@@ -5,6 +5,7 @@
   "permissions": [
     "core:event:default",
     "allow-activity",
+    "allow-set-color-profile",
     "allow-diagnostic",
     "allow-identify-cmd",
     "allow-open-data-dir",

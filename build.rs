@@ -9,6 +9,7 @@ const COMMANDS: &[&str] = &[
     "set_rotation",
     "set_scale",
     "set_hdr",
+    "set_color_profile",
     "set_brightness",
     "ddc_caps",
     "ddc_values",

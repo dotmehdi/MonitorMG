@@ -17,6 +17,7 @@ Rust + [Tauri 2](https://tauri.app). L'interface est en HTML, CSS et JavaScript,
 | `src/power.rs` | Écran et veille, boutons et capot : réglages du mode d'alimentation actif (`PowerRead/WriteAC/DCValueIndex`, puis `PowerSetActiveScheme` pour les appliquer), capacités de la machine (`GetPwrCapabilities` : batterie, capot, boutons, veille, veille prolongée). |
 | `src/saver.rs` | Économiseur d'écran : réglages de Windows (`SCRNSAVE.EXE`, `SystemParametersInfo` pour l'activation, le délai et l'écran de connexion), bibliothèque (économiseurs de MonitorMG, de Windows, `.scr` ajoutés), `MonitorMG.scr` et le mode plein écran (`mode`, `run`). |
 | `src/dim.rs` | Luminosité logicielle : voiles sombres (fenêtres en couches, traversées par les clics) posés par le thread de surveillance sur les écrans sans luminosité matérielle. |
+| `src/color.rs` | Profils de couleur (ICC) par écran : profils d'écran installés (`installed`, en-têtes lus directement), profil actuel (`current`) et association en portée utilisateur (`assign`) par les API `ColorProfile*` de mscms, cherchées à l'exécution. |
 | `src/placement.rs` | Place des fenêtres d'un profil : relevé (`EnumWindows`, `GetWindowPlacement`), association aux fenêtres ouvertes (`pair`), remise en place. |
 | `src/rekey.rs` | Écrans renumérotés par Windows (pilote réinstallé ou mis à jour, écran rebranché ailleurs) : profils rattachés à l'écran branché du même modèle, sur le même adaptateur (`matches`, `run`). Identité de chaque écran branché pour ses préférences DDC/CI (`ids`), reprise des préférences rangées par connecteur avant la 2.3.1 (`adopt`). |
 | `src/cli.rs` | Ligne de commande : `--profile`, `--brightness`, `--input`, `--off`, `--json`, dans l'application en marche ou seule. |
@@ -48,6 +49,14 @@ En mode Dupliquer, plusieurs écrans partagent un même moniteur Windows (`\\.\D
 L'écran intégré d'un portable passe par WMI, avec une connexion gardée dans un thread COM dédié. Chaque réponse est attendue au plus le délai réglé dans Paramètres, Avancé (5 s par défaut, `set_wmi_wait`) : l'appelant tient le verrou du bus. Après un dépassement, les appels suivants échouent aussitôt (`WMI_STUCK`) jusqu'à ce que le thread rende la main.
 
 Le panneau (`flyout`) est créé à chaque ouverture et détruit dès qu'il perd le focus ; sa page demande sa hauteur à `flyout_fit`, qui l'ancre en bas à droite de son écran.
+
+### Profils de couleur
+
+Windows range l'association d'un profil de couleur sous l'instance du périphérique de l'écran (clé de classe `{4d36e96e-…}\00NN`, celle de `DeviceKey`), pas sous l'écran. Un dock MST ou un autre port crée une nouvelle instance à chaque branchement différent (constaté : 11 instances pour un AORUS FO32U2), sans profil : la calibration est perdue. Le profil choisi dans l'inspecteur de Disposition est donc rangé sous l'identité de l'écran (`Screen::icc`, `icc_hdr` en HDR) et réassocié par `recolor`, appelé par `follow_screens` (démarrage, branchements, avant un profil), si Windows en applique un autre. « Celui de Windows » : MonitorMG ne s'en occupe plus et ne retire rien. MonitorMG n'apprend pas le profil de Windows : le pilote d'un Dell P2422H pose le sien sur chaque nouvelle instance.
+
+Les API `ColorProfile*` (Windows 11, Windows 10 récents) visent l'adaptateur et la source CCD ; ce sont les seules qui gèrent le HDR (sous-type EXTENDED) et qui répondent quand la couleur avancée est active, les fonctions `Wcs*` disant alors « aucun profil ». Elles sont cherchées par `GetProcAddress` : le crate `windows` les lie à l'import, et MonitorMG ne démarrerait pas sur un Windows qui ne les a pas. Sans elles, la rangée n'apparaît pas. Un écran dupliqué partage sa source : il n'a pas de profil propre et n'a pas la rangée. L'association se fait en portée utilisateur, sans droits administrateur ; Windows ne la lit que si l'écran est réglé sur « utiliser mes paramètres », ce que `WcsSetUsePerUserProfiles` fait sur la `DeviceKey`. La courbe de calibration d'un profil (VCGT, MS00) est chargée par le chargeur de Windows à l'ouverture de session et à la reconnexion de la console, pas à l'association : sa tâche planifiée (« Calibration Loader ») n'est exécutable que par les administrateurs et le système (constaté : « Accès refusé »), et `InternalRefreshCalibration` (mscms) n'est pas documentée. Une courbe MHC2 est chargée par Windows dès que le profil devient celui par défaut. Essai réel sur l'AORUS (profil de l'outil d'étalonnage de Windows, courbe MS00 en gamma 1,086) : portée passée en utilisateur, profil par défaut associé, rampe gamma inchangée jusqu'à la prochaine session.
+
+La liste des profils installés lit les en-têtes ICC du dossier des couleurs (classe « mntr ») : 2 ms, contre 300 à 600 ms pour `EnumColorProfiles`, trop lent pour chaque rafraîchissement.
 
 ### Profils et raccourcis bureau
 
@@ -112,7 +121,7 @@ Un programme lancé depuis l'application Claude (empaquetée en MSIX) hérite de
 ## Commandes
 
 ```
-cargo test                     # 66 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
+cargo test                     # 68 tests ; le test réel lit la config et les écrans et fait valider chaque opération par Windows, sans rien appliquer
 cargo test -- --ignored        # test réel de la luminosité, écran par écran (modifie puis rétablit)
 cargo clippy --all-targets     # aucun avertissement attendu, lints de verrous compris
 cargo audit                    # vulnérabilités connues des dépendances
