@@ -715,9 +715,13 @@ pub fn windows_version() -> String {
     format!("Windows {} ({})", s(w!("DisplayVersion")).unwrap_or_default(), s(w!("CurrentBuild")).unwrap_or_default())
 }
 
+/// Langue de l'interface.
 #[derive(Clone, Copy)]
 pub enum Language { French, English, Chinese }
 
+/// Langue de l'interface : celle de Windows, chinois simplifié (Chine, Singapour) ou
+/// français quelle que soit la variante, anglais sinon. `MONITORMG_LANG=fr`, `en` ou
+/// `zh-CN` la force, pour tester sans changer celle de Windows.
 pub fn language() -> Language {
     static LANG: OnceLock<Language> = OnceLock::new();
     *LANG.get_or_init(|| {
@@ -737,6 +741,7 @@ pub fn language() -> Language {
     })
 }
 
+/// Texte fixe dans la langue de l'interface ; `tr!` pour un texte formaté.
 pub fn t(fr: &'static str, en: &'static str, zh: &'static str) -> &'static str {
     match language() { Language::French => fr, Language::English => en, Language::Chinese => zh }
 }

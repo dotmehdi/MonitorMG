@@ -332,15 +332,15 @@ async fn set_hdr(app: AppHandle, key: String, on: bool) -> Res<()> {
 async fn set_color_profile(app: AppHandle, key: String, name: Option<String>) -> Res<()> {
     let screen = display::name(&key);
     let what = match &name {
-        Some(n) => tr!("{screen} : profil de couleur « {n} »", "{screen}: color profile “{n}”"),
-        None => tr!("{screen} : profil de couleur laissé à Windows", "{screen}: color profile left to Windows"),
+        Some(n) => tr!("{screen} : profil de couleur « {n} »", "{screen}: color profile “{n}”", "{screen}：颜色配置文件「{n}」"),
+        None => tr!("{screen} : profil de couleur laissé à Windows", "{screen}: color profile left to Windows", "{screen}：颜色配置文件交由 Windows 决定"),
     };
     let r = (|| {
-        let o = display::outputs()?.into_iter().find(|o| o.key == key).ok_or(t("Écran introuvable", "Display not found"))?;
+        let o = display::outputs()?.into_iter().find(|o| o.key == key).ok_or(t("Écran introuvable", "Display not found", "找不到显示器"))?;
         if let Some(n) = &name {
             // Le nom vient de l'interface : seulement un profil d'écran installé.
             if !color::installed().contains(n) {
-                return Err(t("Ce profil de couleur n'est pas installé", "This color profile isn't installed").into());
+                return Err(t("Ce profil de couleur n'est pas installé", "This color profile isn't installed", "此颜色配置文件未安装").into());
             }
             color::assign(&o, n)?;
         }
@@ -353,7 +353,7 @@ async fn set_color_profile(app: AppHandle, key: String, name: Option<String>) ->
     })();
     match &r {
         Ok(()) => note(&app, Level::Ok, Src::Window, &what),
-        Err(e) => note(&app, Level::Error, Src::Window, &tr!("{what} : échec. {e}", "{what}: failed. {e}")),
+        Err(e) => note(&app, Level::Error, Src::Window, &tr!("{what} : échec. {e}", "{what}: failed. {e}", "{what}失败。{e}")),
     }
     changed(&app);
     r
@@ -1138,8 +1138,8 @@ fn recolor(app: &AppHandle) {
         }
         let screen = display::name(&o.key);
         match color::assign(&o, &name) {
-            Ok(()) => note(app, Level::Ok, Src::System, &tr!("Profil de couleur « {name} » réassocié à {screen}", "Color profile “{name}” reassigned to {screen}")),
-            Err(e) => note(app, Level::Error, Src::System, &tr!("Profil de couleur « {name} » pour {screen} : échec. {e}", "Color profile “{name}” for {screen}: failed. {e}")),
+            Ok(()) => note(app, Level::Ok, Src::System, &tr!("Profil de couleur « {name} » réassocié à {screen}", "Color profile “{name}” reassigned to {screen}", "已将颜色配置文件「{name}」重新关联到 {screen}")),
+            Err(e) => note(app, Level::Error, Src::System, &tr!("Profil de couleur « {name} » pour {screen} : échec. {e}", "Color profile “{name}” for {screen}: failed. {e}", "{screen} 的颜色配置文件「{name}」关联失败。{e}")),
         }
     }
 }

@@ -229,6 +229,7 @@ const VARIANTS = [
   // Pire cas réaliste (dev/mock.js, ?s=pire) : cinq écrans, noms et textes à leurs limites.
   ["pire cas", "s=pire", VIEWS],
   ["pire cas, anglais", "s=pire&lang=en", VIEWS],
+  ["pire cas, chinois", "s=pire&lang=zh-CN", VIEWS],
   ["sans veille", "nosleep=1&lang=en", ["power"]],
 ];
 for (const [name, query, views] of VARIANTS) test(`fenêtre, ${name}`, (t) => checkMain(t, query, { views }));

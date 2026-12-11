@@ -3,7 +3,7 @@
   // Pas de Mica dans un navigateur : fond opaque, comme sous Windows 10.
   document.documentElement.classList.add("solid");
   const q = new URLSearchParams(location.search);
-  // Le backend pose window.LANG selon la langue de Windows ; ici, ?lang=en.
+  // Le backend pose window.LANG selon la langue de Windows ; ici, ?lang=en ou ?lang=zh-CN.
   window.LANG = ["zh-CN", "en"].includes(q.get("lang")) ? q.get("lang") : "fr";
   const L = (fr, en) => (window.LANG === "en" ? en : fr);
   const modes = (list) => list.map(([w, h, rates]) => ({ w, h, rates }));

@@ -1,6 +1,6 @@
 "use strict";
 // Traductions. Le texte français sert de clé ; window.LANG est posé par le backend
-// selon la langue de Windows (français si Windows est en français, anglais sinon).
+// selon la langue de Windows : français, chinois simplifié (ZH_CN, ui/zh-CN.js), anglais sinon.
 const LANG = window.LANG === "zh-CN" ? "zh-CN" : window.LANG === "en" ? "en" : "fr";
 const LOCALE = LANG === "zh-CN" ? "zh-CN" : LANG === "fr" ? "fr-FR" : /^en\b/.test(navigator.language) ? navigator.language : "en-US";
 
