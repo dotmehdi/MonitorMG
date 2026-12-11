@@ -100,6 +100,14 @@ impl Profile {
             &self.windows
         }
     }
+
+    /// Profil des mêmes écrans : mêmes connecteurs et, là où les deux connaissent le modèle,
+    /// le même. Un dock donne les mêmes connecteurs aux écrans de la maison et à ceux du
+    /// bureau : leurs profils automatiques ne se gênent pas.
+    pub fn same_screens(&self, other: &Profile) -> bool {
+        self.screens == other.screens
+            && self.snap.models.iter().all(|(k, m)| other.snap.models.get(k).is_none_or(|o| o.eq_ignore_ascii_case(m)))
+    }
 }
 
 /// Fenêtre « Conserver cet affichage ? » et délai avant retour automatique.
@@ -576,6 +584,14 @@ impl Store {
         for p in &mut self.profiles {
             p.triggers = std::mem::take(&mut p.triggers).checked();
         }
+        // Deux profils automatiques pour les mêmes écrans : seul le premier s'appliquait au
+        // branchement. Les suivants perdent l'option, comme le refuse désormais `profile_auto`.
+        for i in 1..self.profiles.len() {
+            let (before, rest) = self.profiles.split_at_mut(i);
+            if rest[0].auto && before.iter().any(|o| o.auto && o.same_screens(&rest[0])) {
+                rest[0].auto = false;
+            }
+        }
         self.schedule = std::mem::take(&mut self.schedule).checked();
         self
     }
@@ -632,6 +648,13 @@ impl Store {
     /// Profil d'identifiant `id`, ou l'erreur à montrer.
     pub fn get_mut(&mut self, id: &str) -> Res<&mut Profile> {
         self.profiles.iter_mut().find(|p| p.id == id).ok_or_else(|| t("Profil introuvable", "Profile not found", "找不到配置方案").into())
+    }
+
+    /// Nom d'un autre profil déjà appliqué au branchement des mêmes écrans que `id` : au
+    /// branchement, un seul peut s'appliquer.
+    pub fn auto_rival(&self, id: &str) -> Option<String> {
+        let p = self.profiles.iter().find(|p| p.id == id)?;
+        self.profiles.iter().find(|o| o.id != id && o.auto && o.same_screens(p)).map(|o| o.name.clone())
     }
 }
 
@@ -793,6 +816,33 @@ mod tests {
         assert_eq!(p.placed_windows().len(), 1);
         p.exclude.insert(WINDOWS.into());
         assert!(p.placed_windows().is_empty());
+    }
+
+    #[test]
+    fn one_automatic_profile_per_set_of_screens() {
+        let profile = |id: &str, auto: bool, models: &[(&str, &str)]| {
+            let mut p: Profile = serde_json::from_str(&format!(r#"{{"id":"{id}","name":"P{id}","sig":"","tiles":[],"snap":{{"paths":[],"modes":[],"adapters":{{}}}}}}"#)).unwrap();
+            p.auto = auto;
+            p.screens = BTreeSet::from(["dock#271".to_string(), "dock#272".to_string()]);
+            p.snap.models = models.iter().map(|(k, m)| (k.to_string(), m.to_string())).collect();
+            p
+        };
+        let home = [("dock#271", "GBT3214"), ("dock#272", "BNQ7950")];
+        let office = [("dock#271", "HPN3B03"), ("dock#272", "HPN3B03")];
+        let mut s = Store { profiles: vec![profile("1", true, &home), profile("2", false, &home), profile("3", false, &office)], ..Default::default() };
+        // Mêmes écrans : refusé ; mêmes connecteurs du dock mais écrans du bureau : accepté.
+        assert_eq!(s.auto_rival("2").as_deref(), Some("P1"));
+        assert_eq!(s.auto_rival("3"), None);
+        assert_eq!(s.auto_rival("1"), None);
+        // Modèle inconnu d'un profil ancien : même écran que celui qui le connaît.
+        s.profiles[2].snap.models.clear();
+        assert_eq!(s.auto_rival("3").as_deref(), Some("P1"));
+        // Fichier où deux profils automatiques visent les mêmes écrans : seul le premier le reste.
+        s.profiles[1].auto = true;
+        s.profiles[2].snap.models = office.iter().map(|(k, m)| (k.to_string(), m.to_string())).collect();
+        s.profiles[2].auto = true;
+        let s = s.sanitized();
+        assert_eq!(s.profiles.iter().map(|p| p.auto).collect::<Vec<_>>(), [true, false, true]);
     }
 
     #[test]

@@ -580,16 +580,28 @@ async fn profile_update(app: AppHandle, id: String) -> Res<()> {
     let name = store(&app).get_mut(&id)?.name.clone();
     // Capture hors verrou : elle relit la luminosité en DDC/CI, parfois plusieurs secondes.
     let fresh = store::capture(name.clone())?;
-    save_with(&app, |s| {
+    let rival = save_with(&app, |s| {
         let p = s.get_mut(&id)?;
         if p.windows.is_empty() {
             // Profil d'avant la place des fenêtres : elles restent à demander.
             p.exclude.insert(store::WINDOWS.into());
         }
         (p.sig, p.tiles, p.snap, p.screens, p.windows) = (fresh.sig, fresh.tiles, fresh.snap, fresh.screens, fresh.windows);
-        Ok(())
+        // Ses nouveaux écrans sont ceux d'un autre profil automatique : il cède la place.
+        let rival = s.auto_rival(&id).filter(|_| s.profiles.iter().any(|p| p.id == id && p.auto));
+        if rival.is_some() {
+            s.get_mut(&id)?.auto = false;
+        }
+        Ok(rival)
     })?;
     note(&app, Level::Ok, Src::Window, &tr!("Profil « {name} » remplacé par l'affichage actuel", "Profile “{name}” replaced with the current setup", "已用当前布局替换「{name}」"));
+    if let Some(other) = &rival {
+        note(&app, Level::Warn, Src::Window, &tr!(
+            "« {name} » ne s'applique plus au branchement : « {other} » le fait déjà pour ces écrans",
+            "“{name}” is no longer applied on connect: “{other}” already is for these displays",
+            "「{name}」不再在连接时应用：「{other}」已对这些显示器启用此选项"
+        ));
+    }
     changed(&app);
     Ok(())
 }
@@ -671,6 +683,14 @@ async fn action_hotkey(app: AppHandle, action: String, hotkey: Option<String>) -
 #[tauri::command]
 async fn profile_auto(app: AppHandle, id: String, on: bool) -> Res<()> {
     save_with(&app, |s| {
+        // Un seul profil s'applique au branchement des mêmes écrans : le second serait ignoré.
+        if let Some(other) = s.auto_rival(&id).filter(|_| on) {
+            return Err(tr!(
+                "« {other} » s'applique déjà au branchement de ces écrans. Retirez-lui d'abord cette option.",
+                "“{other}” is already applied when these displays are connected. Turn that option off on it first.",
+                "「{other}」已设置为在连接这些显示器时应用，请先取消它的这个选项。"
+            ));
+        }
         let p = s.get_mut(&id)?;
         if on && p.screens.is_empty() {
             return Err(t("Profil trop ancien : remplacez-le d'abord par l'affichage actuel", "Profile too old. Replace it with the current setup first", "此方案版本过旧，请先用当前布局替换").into());
