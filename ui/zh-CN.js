@@ -411,6 +411,8 @@ const ZH_CN = {
   "Tous les écrans réglables": "所有可调显示器",
   "Pas de luminosité": "亮度步长",
   "À chaque appui": "每按一次快捷键的变化量",
+  "Indicateur à l'écran": "屏幕指示器",
+  "Montre l'effet d'un raccourci : luminosité, entrée, éclairage nocturne ou profil": "显示快捷键的效果：亮度、输入源、夜间模式或配置方案",
   "Luminosité de l'écran désigné": "当前突出显示的屏幕亮度",
   "En mode Dupliquer, les écrans sont désignés à tour de rôle": "复制模式下会逐块突出显示屏幕",
   "Inchangée": "保持不变",

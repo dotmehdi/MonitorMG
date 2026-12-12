@@ -117,7 +117,7 @@
   state.off_hotkey = null;
   state.up_hotkey = null;
   state.down_hotkey = null;
-  state.panel = { linked: false, power: 5, off: "soft", step: 10, night: true };
+  state.panel = { linked: false, power: 5, off: "soft", step: 10, night: true, osd: true };
   state.schedule = { on: true, smooth: true, steps: [[7 * 60 + 30, 70], [13 * 60, 85], [19 * 60, 55], [22 * 60 + 30, 25]] };
   const triggers = (o = {}) => ({ at: null, power: null, exe: "", ...o });
   state.profiles.forEach((p, i) => (p.triggers = triggers([{}, { power: "dc" }, {}, { exe: "jeu.exe" }][i])));

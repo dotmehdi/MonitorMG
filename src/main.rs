@@ -29,6 +29,7 @@ mod dim;
 mod display;
 mod journal;
 mod nightlight;
+mod osd;
 mod hotkeys;
 mod placement;
 mod power;
@@ -1240,7 +1241,11 @@ fn toggle_night(app: &AppHandle, src: Src, on: Option<bool>) -> Res<()> {
         None => !nightlight::read().ok_or(t("Éclairage nocturne indisponible", "Night light unavailable", "夜间模式不可用"))?.on,
     };
     nightlight::set_on(on)?;
-    note(app, Level::Ok, src, if on { t("Éclairage nocturne activé", "Night light turned on", "夜间模式已开启") } else { t("Éclairage nocturne désactivé", "Night light turned off", "夜间模式已关闭") });
+    let text = if on { t("Éclairage nocturne activé", "Night light turned on", "夜间模式已开启") } else { t("Éclairage nocturne désactivé", "Night light turned off", "夜间模式已关闭") };
+    if matches!(src, Src::Hotkey) {
+        osd::show(app, osd::Osd { glyph: osd::NIGHT, text: text.into(), level: None });
+    }
+    note(app, Level::Ok, src, text);
     Ok(())
 }
 

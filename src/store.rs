@@ -386,11 +386,13 @@ pub struct Panel {
     pub step: u32,
     /// Bouton et curseur de l'éclairage nocturne de Windows.
     pub night: bool,
+    /// Indicateur à l'écran quand un raccourci agit (`osd.rs`).
+    pub osd: bool,
 }
 
 impl Default for Panel {
     fn default() -> Self {
-        Self { linked: false, power: PowerSignal::default(), off: OffMode::default(), step: 10, night: true }
+        Self { linked: false, power: PowerSignal::default(), off: OffMode::default(), step: 10, night: true, osd: true }
     }
 }
 
@@ -773,6 +775,11 @@ pub fn t(fr: &'static str, en: &'static str, zh: &'static str) -> &'static str {
 pub fn light_taskbar() -> bool {
     reg::<u32>(w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"), w!("SystemUsesLightTheme"), RRF_RT_REG_DWORD)
         == Some(1)
+}
+
+/// Applications en thème clair (Paramètres, Personnalisation, Couleurs).
+pub fn light_apps() -> bool {
+    reg::<u32>(w!(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"), w!("AppsUseLightTheme"), RRF_RT_REG_DWORD) == Some(1)
 }
 
 /// Accent Windows : teinte claire (thème sombre) et teinte foncée (thème clair),

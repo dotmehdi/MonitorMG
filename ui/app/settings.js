@@ -79,6 +79,7 @@ function renderSettings() {
   $("#id-lit").value = S.identify.lit == null ? "" : String(S.identify.lit);
   $("#id-dim").value = String(S.identify.dim);
   $("#step").value = String(S.panel.step);
+  $("#osd-on").checked = S.panel.osd;
   // Une valeur réglée à la main dans le fichier reste visible, même hors de la liste.
   const wait = String(S.advanced.wmi_wait);
   if (![...$("#wmi-wait").options].some((o) => o.value === wait)) $("#wmi-wait").append(el("option", { value: wait, text: `${wait} s` }));
@@ -234,6 +235,7 @@ $("#up-hotkey").addEventListener("click", () => hotkeyAction("@up"));
 $("#down-hotkey").addEventListener("click", () => hotkeyAction("@down"));
 $("#night-hotkey").addEventListener("click", () => hotkeyAction("@night"));
 $("#step").addEventListener("change", (e) => savePanel({ step: Number(e.target.value) }));
+$("#osd-on").addEventListener("change", (e) => savePanel({ osd: e.target.checked }));
 $("#sched").addEventListener("focusout", () => setTimeout(() => S && renderSchedule(), 0));
 $("#updates-on").addEventListener("change", (e) =>
   run("set_updates", { on: e.target.checked }, e.target.checked ? t("Les mises à jour seront vérifiées une fois par jour") : t("Vérification des mises à jour désactivée")),

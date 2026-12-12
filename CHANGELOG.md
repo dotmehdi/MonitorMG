@@ -4,6 +4,7 @@
 
 ### Nouveautés
 
+- **Indicateur à l'écran** : quand un raccourci agit, une petite fenêtre en bas au centre de l'écran sous la souris montre l'effet, puis s'efface : niveau de luminosité (jauge et valeur), entrée choisie, éclairage nocturne allumé ou éteint, profil appliqué. Fenêtre native de Windows, sans WebView : environ 0,4 Mo de mémoire au premier affichage, puis plus rien, et aucun calcul quand elle est cachée. Désactivable dans Paramètres, Raccourcis clavier.
 - **Importer un profil de couleur** : dans l'inspecteur d'un écran (Disposition), « Importer… » à côté de la liste des profils de couleur. Le fichier `.icc` ou `.icm` choisi est vérifié (un profil d'écran, rien d'autre), installé dans Windows sans droits d'administrateur, puis associé à l'écran et retenu par MonitorMG comme les autres. Un profil déjà installé n'est jamais remplacé : un autre fichier du même nom reçoit un numéro.
 
 ### Corrections

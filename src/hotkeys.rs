@@ -90,7 +90,14 @@ pub(crate) fn on_hotkey(app: &AppHandle, sc: &Shortcut) {
         }
         Some((id, _)) => {
             let app = app.clone();
-            thread::spawn(move || outcome(&app, apply_profile(&app, Src::Hotkey, &id)));
+            thread::spawn(move || {
+                let r = apply_profile(&app, Src::Hotkey, &id);
+                let name = store(&app).profiles.iter().find(|p| p.id == id).map(|p| p.name.clone());
+                if let (Ok(_), Some(name)) = (&r, name) {
+                    osd::show(&app, osd::Osd { glyph: osd::PROFILE, text: tr!("Profil « {name} »", "Profile “{name}”", "配置方案「{name}」"), level: None });
+                }
+                outcome(&app, r);
+            });
         }
         None => {}
     }
@@ -149,13 +156,21 @@ fn power_targets(signal: store::PowerSignal, screens: &BTreeMap<String, store::S
 }
 
 /// Raccourcis de luminosité : tous les écrans réglables montent ou baissent d'un pas.
+/// L'indicateur à l'écran montre le niveau de l'écran sous la souris (sinon du premier).
 pub(crate) fn nudge(app: &AppHandle, up: bool) {
     let step = store(app).panel.step;
     let app = app.clone();
     thread::spawn(move || {
-        for m in display::monitors().unwrap_or_default().into_iter().filter(|m| m.active) {
-            let Some(cur) = m.brightness else { continue };
-            let pct = if up { (cur + step).min(100) } else { cur.saturating_sub(step) };
+        let screens: Vec<(display::Monitor, u32)> = display::monitors().unwrap_or_default().into_iter().filter(|m| m.active).filter_map(|m| m.brightness.map(|b| (m, b))).collect();
+        let target = |cur: u32| if up { (cur + step).min(100) } else { cur.saturating_sub(step) };
+        // L'indicateur d'abord : chaque écriture DDC/CI prend environ 100 ms.
+        let (x, y) = osd::cursor();
+        let under = |m: &display::Monitor| x >= m.x && y >= m.y && x < m.x + m.w as i32 && y < m.y + m.h as i32;
+        if let Some((_, cur)) = screens.iter().find(|(m, _)| under(m)).or(screens.first()) {
+            osd::show(&app, osd::Osd { glyph: osd::BRIGHTNESS, text: String::new(), level: Some(target(*cur)) });
+        }
+        for (m, cur) in screens {
+            let pct = target(cur);
             if pct != cur && display::set_brightness(&m.key, pct).is_ok() {
                 follow(&app, &m.key, pct);
             }
@@ -196,6 +211,9 @@ fn next_input((a, b): (u8, u8), current: Option<u32>) -> u8 {
 pub(crate) fn toggle_input(app: &AppHandle, src: Src, key: &str) {
     let Some(pair) = store(app).screen(key).and_then(|sc| sc.inputs) else { return };
     let (level, text) = switch_input(key, pair);
+    if level == Level::Ok {
+        osd::show(app, osd::Osd { glyph: osd::INPUT, text: text.clone(), level: None });
+    }
     note(app, level, src, &text);
     if level == Level::Error {
         report(app, &text);

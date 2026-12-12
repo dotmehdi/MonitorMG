@@ -42,11 +42,15 @@ pub(crate) fn watch_displays(app: AppHandle) {
     });
 }
 
-/// Messages de la fenêtre de surveillance : voiles à mettre à jour, branchements et
+/// Messages de la fenêtre de surveillance : voiles et indicateur à l'écran à mettre à jour, branchements et
 /// changements de mode (regroupés par `WATCH`), thème, alimentation et sortie de veille.
 unsafe extern "system" fn watch_proc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     if msg == dim::WM_VEILS {
         dim::sync();
+        return LRESULT(0);
+    }
+    if msg == osd::WM_OSD {
+        osd::sync();
         return LRESULT(0);
     }
     let display = msg == WM_DISPLAYCHANGE || (msg == WM_DEVICECHANGE && wp.0 == DBT_DEVNODES_CHANGED as usize);

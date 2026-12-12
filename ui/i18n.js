@@ -451,6 +451,8 @@ const EN = {
   "Tous les écrans réglables": "All adjustable displays",
   "Pas de luminosité": "Brightness step",
   "À chaque appui": "Per key press",
+  "Indicateur à l'écran": "On-screen indicator",
+  "Montre l'effet d'un raccourci : luminosité, entrée, éclairage nocturne ou profil": "Shows what a shortcut did: brightness, input, night light or profile",
   "Luminosité de l'écran désigné": "Brightness of the highlighted display",
   "En mode Dupliquer, les écrans sont désignés à tour de rôle": "In Duplicate mode, displays are highlighted one at a time",
   Inchangée: "Unchanged",
