@@ -8,6 +8,7 @@
 
 ### Corrections
 
+- Les boîtes « Ouvrir » de MonitorMG (profil de couleur, économiseur `.scr`, image du logo) s'ouvrent à leur taille normale. Elles reprenaient la taille que Windows retient pour toutes les applications WebView2, parfois minuscule, au point de n'afficher qu'une barre de titre. MonitorMG les ouvre maintenant lui-même, rattachées à sa fenêtre.
 - Deux profils ne peuvent plus s'appliquer au branchement des mêmes écrans : seul le premier de la liste le faisait, sans prévenir. Activer l'option sur un second est refusé, avec le nom de celui qui l'a déjà ; un profil remplacé par un affichage déjà couvert la perd, et l'activité le signale. Les profils d'un dock branché tantôt sur les écrans de la maison, tantôt sur ceux du bureau ne sont pas concernés : leurs modèles diffèrent. Un fichier de réglages qui en contenait deux garde l'option sur le premier seulement, celui qui s'appliquait déjà.
 
 ## 2.6.0

@@ -25,6 +25,57 @@ pub(crate) fn window<'a>(app: &'a AppHandle, label: &str, page: &str) -> Webview
     }
 }
 
+/// Fichier choisi dans la boîte « Ouvrir » de Windows, ouverte par MonitorMG et rattachée à
+/// sa fenêtre principale ; `None` si l'utilisateur annule. Celle de WebView2 (un
+/// `<input type="file">`) reprend la taille que Windows retient pour tous les programmes
+/// WebView2, qu'une autre application peut avoir laissée minuscule (constaté) ou en plein
+/// écran : ici, Windows la retient pour MonitorMG seul. `kind` : nom du type de fichier,
+/// `pattern` : motifs séparés par des points-virgules (« *.icc;*.icm »).
+pub(crate) fn pick_file(app: &AppHandle, title: &str, kind: &str, pattern: &str) -> Res<Option<std::path::PathBuf>> {
+    use windows::core::HSTRING;
+    use windows::Win32::Foundation::ERROR_CANCELLED;
+    use windows::Win32::System::Com::{CoCreateInstance, CoInitializeEx, CoTaskMemFree, CoUninitialize, CLSCTX_INPROC_SERVER, COINIT_APARTMENTTHREADED};
+    use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
+    use windows::Win32::UI::Shell::{FileOpenDialog, IFileOpenDialog, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, SIGDN_FILESYSPATH};
+    let owner = app.get_webview_window("main").and_then(|w| w.hwnd().ok()).map_or(0, |h| h.0 as isize);
+    let (title, kind, pattern) = (HSTRING::from(title), HSTRING::from(kind), HSTRING::from(pattern));
+    // COM dans un thread dédié, pour ne pas dépendre de l'appartement de l'appelant.
+    std::thread::spawn(move || unsafe {
+        let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+        let r = (|| -> windows::core::Result<Option<std::path::PathBuf>> {
+            let d: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER)?;
+            d.SetTitle(&title)?;
+            d.SetFileTypes(&[COMDLG_FILTERSPEC { pszName: PCWSTR(kind.as_ptr()), pszSpec: PCWSTR(pattern.as_ptr()) }])?;
+            d.SetOptions(d.GetOptions()? | FOS_FILEMUSTEXIST | FOS_FORCEFILESYSTEM)?;
+            if let Err(e) = d.Show(Some(HWND(owner as _))) {
+                return if e.code() == ERROR_CANCELLED.to_hresult() { Ok(None) } else { Err(e) };
+            }
+            let p = d.GetResult()?.GetDisplayName(SIGDN_FILESYSPATH)?;
+            let path = p.to_string().unwrap_or_default();
+            CoTaskMemFree(Some(p.0 as _));
+            Ok(Some(path.into()))
+        })();
+        CoUninitialize();
+        r.map_err(|e| e.message())
+    })
+    .join()
+    .unwrap_or_else(|_| Err(t("Choix du fichier interrompu", "File selection interrupted", "选择文件时中断").into()))
+}
+
+/// Contenu d'un fichier choisi s'il ne dépasse pas `max` octets ; `None` au-delà, sans le lire.
+pub(crate) fn read_at_most(path: &std::path::Path, max: usize) -> Res<Option<Vec<u8>>> {
+    let len = std::fs::metadata(path).map_err(|e| e.to_string())?.len();
+    if len > max as u64 {
+        return Ok(None);
+    }
+    std::fs::read(path).map(Some).map_err(|e| e.to_string())
+}
+
+/// Nom d'un fichier choisi, sans son dossier.
+pub(crate) fn file_name(path: &std::path::Path) -> String {
+    path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
 /// Fenêtre « Conserver cet affichage ? » ; déjà ouverte, son compte à rebours repart.
 pub(crate) fn show_confirm(app: &AppHandle, secs: u64) {
     if let Some(w) = app.get_webview_window("confirm") {

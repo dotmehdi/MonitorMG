@@ -275,7 +275,6 @@ const ZH_CN = {
   "Changer…": "更改…",
   "Choisir une image…": "选择图像…",
   "Retirer": "移除",
-  "Image trop lourde : 300 Ko au plus": "图像过大，最大为 300 KB",
   "Citez son auteur : il apparaîtra sous son nom, dans la bibliothèque.": "请注明作者，姓名会显示在库中该项目的名称下方。",
   "Auteur": "作者",
   "Site de l'auteur ou page d'origine": "作者网站或原始页面",

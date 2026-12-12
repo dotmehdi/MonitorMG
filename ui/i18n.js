@@ -304,7 +304,6 @@ const EN = {
   "Changer…": "Change…",
   "Choisir une image…": "Choose an image…",
   Retirer: "Remove",
-  "Image trop lourde : 300 Ko au plus": "Image too large: 300 KB at most",
   "Citez son auteur : il apparaîtra sous son nom, dans la bibliothèque.": "Credit its author: they will appear under its name, in the library.",
   Auteur: "Author",
   "Site de l'auteur ou page d'origine": "Author's site or original page",

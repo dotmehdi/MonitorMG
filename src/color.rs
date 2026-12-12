@@ -125,7 +125,13 @@ fn free_name(name: &str, taken: impl Fn(&str) -> bool) -> Option<String> {
     (2..100).map(|n| format!("{stem} ({n}).{ext}")).find(|n| !taken(n))
 }
 
-/// Installe un profil d'écran reçu de l'interface dans le dossier des couleurs de Windows
+/// Installe le profil choisi dans la boîte « Ouvrir » (`views::pick_file`), comme `install`.
+pub fn install_file(path: &Path) -> Res<String> {
+    let bytes = crate::views::read_at_most(path, MAX_PROFILE)?.unwrap_or_default();
+    install(&crate::views::file_name(path), &bytes)
+}
+
+/// Installe un profil d'écran dans le dossier des couleurs de Windows
 /// (`InstallColorProfileW`, sans droits d'administrateur : les utilisateurs peuvent y
 /// ajouter un fichier, pas en remplacer un). Renvoie le nom du fichier installé ; le même
 /// profil déjà installé sous ce nom est repris tel quel.

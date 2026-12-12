@@ -125,40 +125,29 @@ function builtinPanel(s) {
   return el("div", { class: "saver-panel" }, canvas, el("div", { class: "stack" }, ...rows), note);
 }
 
-/** Image du logo, lue dans le navigateur et gardée en data URL (300 Ko au plus). */
-function pickImage(done) {
-  const input = $("#saver-image");
-  input.value = "";
-  input.onchange = () => {
-    const f = input.files[0];
-    if (!f) return;
-    if (f.size > 300 * 1024) return toast(t("Image trop lourde : 300 Ko au plus"), "error");
-    const r = new FileReader();
-    r.onload = () => done(String(r.result));
-    r.readAsDataURL(f);
-  };
-  input.click();
+/** Image du logo, choisie dans la boîte « Ouvrir » de MonitorMG et gardée en data URL
+ *  (300 Ko au plus, vérifié par le backend). */
+async function pickImage(done) {
+  try {
+    const url = await invoke("saver_image");
+    if (url) done(url);
+  } catch (e) {
+    toast(String(e), "error");
+  }
 }
 
-/** Ajoute un .scr : envoyé brut, son nom dans un en-tête, puis ses crédits à compléter. */
-function importSaver() {
-  const input = $("#saver-file");
-  input.value = "";
-  input.onchange = async () => {
-    const f = input.files[0];
-    if (!f) return;
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    try {
-      const id = await invoke("saver_import", bytes, { headers: { "x-file": encodeURIComponent(f.name) } });
-      await new Promise((r) => (loadSaver(), setTimeout(r, 150)));
-      await saverLoading;
-      const item = V.library?.find((i) => i.id === id);
-      if (item) editSaver(item);
-    } catch (e) {
-      toast(String(e), "error");
-    }
-  };
-  input.click();
+/** Ajoute un .scr choisi dans la boîte « Ouvrir » de MonitorMG, puis ses crédits à compléter. */
+async function importSaver() {
+  try {
+    const id = await invoke("saver_import");
+    if (!id) return;
+    await new Promise((r) => (loadSaver(), setTimeout(r, 150)));
+    await saverLoading;
+    const item = V.library?.find((i) => i.id === id);
+    if (item) editSaver(item);
+  } catch (e) {
+    toast(String(e), "error");
+  }
 }
 
 /** Nom et crédits d'un économiseur ajouté. */

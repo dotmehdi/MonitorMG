@@ -333,11 +333,16 @@ fn library_file(name: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Fichier refusé : pas un `.scr` (en-tête « MZ ») ou trop lourd pour en être un.
+fn not_scr() -> String {
+    t("Ce fichier n'est pas un économiseur d'écran Windows (.scr)", "This file isn't a Windows screen saver (.scr)", "此文件不是 Windows 屏幕保护程序（.scr）").into()
+}
+
 /// Ajoute un `.scr` à la bibliothèque : un programme Windows (en-tête « MZ »), copié dans
 /// le dossier des données. Renvoie son entrée, nommée d'après le fichier.
 pub(crate) fn import(name: &str, bytes: &[u8]) -> Res<Item> {
     if bytes.len() > MAX_SCR || !bytes.starts_with(b"MZ") {
-        return Err(t("Ce fichier n'est pas un économiseur d'écran Windows (.scr)", "This file isn't a Windows screen saver (.scr)", "此文件不是 Windows 屏幕保护程序（.scr）").into());
+        return Err(not_scr());
     }
     let dir = library_dir();
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -363,19 +368,43 @@ pub(crate) fn check_options(id: &str, options: &serde_json::Value) -> Res<()> {
     Ok(())
 }
 
-/// Nom de fichier transmis par l'interface, encodé comme une URL (`encodeURIComponent`).
-pub(crate) fn unescape(s: &str) -> String {
-    let mut out = Vec::with_capacity(s.len());
-    let mut it = s.bytes();
-    while let Some(c) = it.next() {
-        if c == b'%' {
-            let hex: String = it.by_ref().take(2).map(char::from).collect();
-            out.push(u8::from_str_radix(&hex, 16).unwrap_or(b'_'));
-        } else {
-            out.push(c);
+/// Ajoute à la bibliothèque le `.scr` choisi dans la boîte « Ouvrir » (`views::pick_file`).
+pub(crate) fn import_file(path: &Path) -> Res<Item> {
+    match crate::views::read_at_most(path, MAX_SCR)? {
+        Some(bytes) => import(&crate::views::file_name(path), &bytes),
+        None => Err(not_scr()),
+    }
+}
+
+/// L'image d'un logo est gardée dans les réglages : 300 Ko au plus.
+const MAX_IMAGE: usize = 300 * 1024;
+
+/// Image choisie pour le logo rebondissant, en data URL (PNG, JPEG, SVG, WebP ou GIF).
+pub(crate) fn image_url(path: &Path) -> Res<String> {
+    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or_default().to_ascii_lowercase();
+    let mime = match ext.as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "svg" => "image/svg+xml",
+        "webp" => "image/webp",
+        "gif" => "image/gif",
+        _ => return Err(t("Ce fichier n'est pas une image", "This file isn't an image", "此文件不是图片").into()),
+    };
+    let bytes = crate::views::read_at_most(path, MAX_IMAGE)?.ok_or(t("Image trop lourde : 300 Ko au plus", "Image too large: 300 KB at most", "图片过大：最大 300 KB"))?;
+    Ok(format!("data:{mime};base64,{}", base64(&bytes)))
+}
+
+/// Base64 standard, avec bourrage (RFC 4648) : quelques lignes plutôt qu'une dépendance.
+fn base64(bytes: &[u8]) -> String {
+    const ABC: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for c in bytes.chunks(3) {
+        let n = (u32::from(c[0]) << 16) | (u32::from(*c.get(1).unwrap_or(&0)) << 8) | u32::from(*c.get(2).unwrap_or(&0));
+        for i in 0..4 {
+            out.push(if i <= c.len() { char::from(ABC[(n >> (18 - 6 * i)) as usize & 63]) } else { '=' });
         }
     }
-    String::from_utf8_lossy(&out).into_owned()
+    out
 }
 
 /// Après une mise à jour de MonitorMG, `MonitorMG.scr` choisi dans Windows est refait.
@@ -515,7 +544,11 @@ mod tests {
     fn imported_files_are_screen_savers_with_safe_names() {
         assert!(import("x.scr", b"pas un programme").is_err());
         assert!(safe_file("a.scr") && !safe_file(r"..\a.scr") && !safe_file("c:a.scr") && !safe_file(""));
-        assert_eq!(unescape("Mon%20%C3%A9cran.scr"), "Mon écran.scr");
+        assert_eq!(base64(b""), "");
+        assert_eq!(base64(b"M"), "TQ==");
+        assert_eq!(base64(b"Ma"), "TWE=");
+        assert_eq!(base64(b"Man"), "TWFu");
+        assert_eq!(base64(b"MonitorMG"), "TW9uaXRvck1H");
         let f = library_file(r#"Mon "écran".scr"#);
         assert!(f.starts_with("Mon écran") && f.ends_with(".scr"), "{f}");
     }

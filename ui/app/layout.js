@@ -337,23 +337,15 @@ function colorRow(m) {
   return row(label, hint, el("span", { class: "range-inputs" }, pick, add), true);
 }
 
-/** Installe dans Windows un profil choisi sur le disque (envoyé brut, son nom dans un
- *  en-tête) et l'associe à l'écran ; Windows refuse ce qui n'est pas un profil d'écran. */
-function importColorProfile(m) {
-  const input = $("#icc-file");
-  input.value = "";
-  input.onchange = async () => {
-    const f = input.files[0];
-    if (!f) return;
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    try {
-      await invoke("color_import", bytes, { headers: { "x-file": encodeURIComponent(f.name), "x-key": encodeURIComponent(m.key) } });
-    } catch (e) {
-      toast(String(e), "error");
-    }
-    refreshSoon();
-  };
-  input.click();
+/** Installe dans Windows un profil choisi dans la boîte « Ouvrir » de MonitorMG (ouverte
+ *  par le backend, attachée à la fenêtre) et l'associe à l'écran. */
+async function importColorProfile(m) {
+  try {
+    await invoke("color_import", { key: m.key });
+  } catch (e) {
+    toast(String(e), "error");
+  }
+  refreshSoon();
 }
 
 /** Écrans dupliqués : une tuile pour tous, on choisit ici celui à régler. */

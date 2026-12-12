@@ -38,6 +38,7 @@
     "allow-saver-preview",
     "allow-saver-configure",
     "allow-saver-import",
+    "allow-saver-image",
     "allow-saver-edit",
     "allow-saver-remove",
     "allow-profile-include",

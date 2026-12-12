@@ -63,6 +63,7 @@ const COMMANDS: &[&str] = &[
     "saver_preview",
     "saver_configure",
     "saver_import",
+    "saver_image",
     "saver_edit",
     "saver_remove",
     "saver_exit",
