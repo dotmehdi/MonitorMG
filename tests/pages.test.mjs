@@ -305,6 +305,28 @@ test("un groupe repliable garde son état", async () => {
 });
 
 // L'aperçu d'un économiseur dans un groupe replié ne dessine plus ; il reprend une fois rouvert.
+test("Disposition montre tout d'un coup d'œil", async () => {
+  // Taille d'ouverture, puis plein écran en 4K à 200 % : douze fréquences visibles, rien à défiler.
+  for (const size of [[1120, 740], [1920, 1029]]) {
+    const page = await open("/?fast=1&s=dock", { size, theme: "dark" });
+    try {
+      const seen = await page.run(async () => {
+        for (let i = 0; i < 100 && !S; i++) await new Promise((r) => setTimeout(r, 20));
+        S.monitors[0].modes.forEach((m) => (m.rates = [240, 200, 165, 120, 119, 100, 60, 59, 50, 30, 29, 25]));
+        render();
+        const box = document.querySelector("#inspector");
+        const view = document.querySelector("#view-layout").getBoundingClientRect();
+        const plan = document.querySelector(".stage").getBoundingClientRect();
+        const rates = [...box.querySelectorAll(".rates span")].map((e) => e.getBoundingClientRect());
+        return { hidden: box.scrollHeight - box.clientHeight, rates: rates.length, lines: new Set(rates.map((r) => r.top)).size, margins: [Math.round(plan.left - view.left), Math.round(view.right - plan.right)] };
+      });
+      assert.deepEqual(seen, { hidden: 0, rates: 12, lines: 1, margins: [24, 24] }, size.join(" × "));
+    } finally {
+      await page.close();
+    }
+  }
+});
+
 test("un aperçu caché ne consomme rien", async () => {
   const page = await open("/?fast=1&s=dock", { size: SMALL, theme: "dark" });
   try {

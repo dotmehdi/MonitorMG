@@ -570,6 +570,8 @@ kbd {
    plus. Plus bas, c'est l'inspecteur qui défile, au lieu de réduire les tuiles à des
    vignettes (audit n° 3, A3-29). */
 .view-layout {
+  /* L'espace de travail prend toute la fenêtre ; les autres vues, des listes, s'arrêtent à 1000 px. */
+  --page-w: 100cqw;
   grid-template-rows: auto minmax(288px, 1fr) auto;
 }
 
@@ -1032,8 +1034,9 @@ kbd {
 
 /* ------------------------------------------------------------ inspecteur */
 
+/* Marges comptées au plus juste : à la taille d'ouverture, tout tient sans défiler. */
 .inspector {
-  padding: var(--s4) 0 var(--s6) var(--s6);
+  padding: var(--s3) 0 var(--s4) var(--s6);
   min-height: 228px;
   overflow-y: auto;
 }
@@ -1047,7 +1050,7 @@ kbd {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--s4);
-  margin-bottom: var(--s4);
+  margin-bottom: var(--s3);
 }
 
 .insp-title {
@@ -1117,13 +1120,58 @@ kbd {
   padding: 0;
 }
 
-/* Deux colonnes dès que chacune tient un libellé et une liste, sinon une seule. Toutes les
-   listes de l'inspecteur y gardent la même largeur, plus étroite que dans les autres vues. */
+/* Tout l'écran sélectionné d'un coup d'œil : quatre colonnes dans une grande fenêtre, deux à la
+   taille d'ouverture, une dans la plus petite. Une colonne tient un libellé et une liste, toutes
+   de même largeur ; une rangée `wide` en prend deux, son curseur ou ses choix aussi. */
 .settings {
   --ctl: 184px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
   gap: var(--s1);
+}
+
+@container (min-width: 852px) {
+  .settings {
+    --ctl-l: 540px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings > .wide {
+    grid-column: span 2;
+  }
+}
+
+@container (min-width: 1616px) {
+  .settings {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  /* Nombre impair de paires : la dernière occupe la ligne entière. */
+  .settings > .last {
+    grid-column: span 2;
+  }
+
+  .settings > .last.wide {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Fréquences : des cases égales, visibles toutes à la fois. */
+.rates {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  font-variant-numeric: tabular-nums;
+}
+
+.rates span {
+  padding-inline: 0;
+}
+
+.row .rates:has(> :nth-child(9)) {
+  width: min(100%, 540px);
+}
+
+.row .rates:not(:has(> :nth-child(5))) {
+  width: var(--ctl);
 }
 
 .row {
@@ -1149,10 +1197,6 @@ kbd {
 
 .row > :last-child {
   margin-inline-start: auto;
-}
-
-.row.wide {
-  grid-column: 1 / -1;
 }
 
 .row-label {

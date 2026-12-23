@@ -260,17 +260,25 @@ function renderInspector() {
   const rows = [
     m.brightness != null && row(t("Luminosité"), m.soft ? t("Logicielle : cet écran ne répond pas en DDC/CI, un voile l'assombrit") : null, brightnessSlider(m), true),
     own && row(t("Résolution"), null, resSelect),
+    own && m.scale && row(t("Mise à l'échelle"), t("Taille du texte et des fenêtres"), scaleSelect(m)),
     own &&
       row(
         t("Fréquence"),
-        t("Images par seconde"),
+        t("Images par seconde (Hz)"),
         el(
-          "select",
-          { id: "insp-hz", "aria-label": t("Fréquence de rafraîchissement"), onchange: (e) => run("set_mode", { key: m.key, w: m.w, h: m.h, hz: Number(e.target.value) }) },
-          ...(cur?.rates ?? [m.hz]).map((hz) => el("option", { value: hz, selected: hz === m.hz, text: `${hz} Hz` })),
+          "div",
+          { class: "segmented rates", role: "radiogroup", "aria-label": t("Fréquence de rafraîchissement") },
+          ...(cur?.rates ?? [m.hz]).map((hz) =>
+            el(
+              "label",
+              {},
+              el("input", { type: "radio", name: "hz", value: hz, checked: hz === m.hz, onchange: () => run("set_mode", { key: m.key, w: m.w, h: m.h, hz }) }),
+              el("span", { text: hz }),
+            ),
+          ),
         ),
+        true,
       ),
-    own && m.scale && row(t("Mise à l'échelle"), t("Taille du texte et des fenêtres"), scaleSelect(m)),
     own &&
       row(
         t("Orientation"),
@@ -298,9 +306,16 @@ function renderInspector() {
     // Windows associe un profil à la source : un écran dupliqué n'a pas le sien.
     S.icc_profiles && group.length === 1 && colorRow(m),
   ].filter(Boolean);
-  // Une ligne seule en fin de grille prend toute la largeur.
-  const narrow = rows.filter((r) => !r.classList.contains("wide"));
-  if (narrow.length % 2) narrow.at(-1).classList.add("wide");
+  // Par paires : une rangée sans voisine prend la place des deux. En quatre colonnes, deux paires
+  // par ligne ; une dernière paire seule prend la ligne.
+  const pairs = [];
+  for (const r of rows) {
+    const last = pairs.at(-1);
+    if (last?.length === 1 && !last[0].classList.contains("wide") && !r.classList.contains("wide")) last.push(r);
+    else pairs.push([r]);
+  }
+  for (const p of pairs) if (p.length === 1) p[0].classList.add("wide");
+  if (pairs.length % 2) for (const r of pairs.at(-1)) r.classList.add("last");
   box.append(el("div", { class: "settings" }, ...rows));
 }
 

@@ -120,7 +120,7 @@ const EN = {
   "Mise à l'échelle": "Scale",
   "Taille du texte et des fenêtres": "Size of text and windows",
   Fréquence: "Refresh rate",
-  "Images par seconde": "Frames per second",
+  "Images par seconde (Hz)": "Frames per second (Hz)",
   "Fréquence de rafraîchissement": "Refresh rate",
   "Plage dynamique étendue": "High dynamic range",
   "Profil de couleur": "Color profile",

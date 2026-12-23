@@ -103,7 +103,7 @@ const ZH_CN = {
   "Mise à l'échelle": "缩放",
   "Taille du texte et des fenêtres": "文字和窗口大小",
   "Fréquence": "刷新率",
-  "Images par seconde": "每秒刷新次数",
+  "Images par seconde (Hz)": "每秒刷新次数（Hz）",
   "Fréquence de rafraîchissement": "刷新率",
   "Plage dynamique étendue": "高动态范围",
   "Profil de couleur": "颜色配置文件",
