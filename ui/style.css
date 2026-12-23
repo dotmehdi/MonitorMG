@@ -558,8 +558,12 @@ kbd {
 /* ------------------------------------------------------------ vues */
 
 .view {
+  /* Largeur du contenu, prise sur la vue et non sur ce qui défile : la barre de défilement
+     tient dans la marge de droite et ne décale rien en apparaissant. */
+  --content-w: min(var(--page-w), 100cqw - 2 * var(--s6));
   display: grid;
   min-height: 0;
+  container-type: inline-size;
 }
 
 /* Le plan garde au moins 288 px : à la taille d'ouverture (740 px de haut), il en a déjà
@@ -575,12 +579,12 @@ kbd {
 
 .page-body {
   min-height: 0;
-  padding: 0 var(--s6) var(--s6);
+  padding: 0 0 var(--s6) var(--s6);
   overflow-y: auto;
 }
 
 .page-body > * {
-  max-width: var(--page-w);
+  max-width: var(--content-w);
 }
 
 /* Les boutons de l'en-tête, le plan et les rangées finissent au même bord droit. */
@@ -1029,13 +1033,13 @@ kbd {
 /* ------------------------------------------------------------ inspecteur */
 
 .inspector {
-  padding: var(--s4) var(--s6) var(--s6);
+  padding: var(--s4) 0 var(--s6) var(--s6);
   min-height: 228px;
   overflow-y: auto;
 }
 
 .inspector > * {
-  max-width: var(--page-w);
+  max-width: var(--content-w);
 }
 
 .insp-head {

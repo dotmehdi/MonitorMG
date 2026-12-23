@@ -70,7 +70,7 @@ before(async () => {
   assert.ok(exe, "Ni Edge ni Chrome : indiquez un navigateur Chromium avec MONITORMG_BROWSER");
   server = fork(path.join(ROOT, "dev", "serve.js"), [path.join(ROOT, "ui"), String(PORT)], { stdio: "ignore" });
   profile = mkdtempSync(path.join(tmpdir(), "monitormg-pages-"));
-  browser = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "--hide-scrollbars", "about:blank"], { stdio: "ignore" });
+  browser = spawn(exe, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--disable-extensions", "about:blank"], { stdio: "ignore" });
   // Le navigateur écrit son port dans le profil dès qu'il écoute.
   const file = path.join(profile, "DevToolsActivePort");
   for (let i = 0; i < 200 && !existsSync(file); i++) await sleep(50);
@@ -159,6 +159,15 @@ async function inspect(tags, skip = []) {
   for (const b of document.querySelectorAll("button")) {
     if (visible(b) && b.clientWidth && b.scrollWidth > b.clientWidth + 1 && getComputedStyle(b).textOverflow !== "ellipsis") {
       overflow.push(`bouton « ${b.textContent.trim().slice(0, 40)} » : texte plus large que lui (${b.scrollWidth} > ${b.clientWidth} px)`);
+    }
+  }
+  // En-tête, plan et rangées finissent au même bord droit, que la vue défile ou non.
+  const bar = document.querySelector(".view:not([hidden]) > .toolbar");
+  if (bar) {
+    const edge = bar.getBoundingClientRect().right - parseFloat(getComputedStyle(bar).paddingRight);
+    for (const e of bar.parentElement.querySelectorAll(".stage, .settings, .stack")) {
+      const gap = Math.round(e.getBoundingClientRect().right - edge);
+      if (visible(e) && gap) overflow.push(`${where(e)} finit à ${gap} px du bord droit de l'en-tête`);
     }
   }
   // Le choix d'une liste tient dans sa largeur (un nom libre finit par « … », voir `selectedcontent`).

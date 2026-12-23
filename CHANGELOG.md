@@ -10,7 +10,7 @@
 ### Interface
 
 - **Groupes repliables** : les longues listes se réduisent à leur titre, avec leur contenu résumé dessous, comme dans les Paramètres de Windows. Dans DDC/CI, une ligne par famille (image, couleur, son, autres) dit les réglages activés ; dans Économiseur d'écran, une ligne par origine ; dans Paramètres, les étapes de luminosité, la liste des raccourcis et les options de mise à jour. MonitorMG retient ce que vous ouvrez et fermez.
-- **Des vues au même gabarit** : même largeur de contenu et même bord droit partout, Disposition comprise, qui s'étirait sur toute la fenêtre. Au bout des rangées, les listes, champs et raccourcis ont tous la même largeur ; les curseurs, sélecteurs et paires de champs en partagent une seconde.
+- **Des vues au même gabarit** : même largeur de contenu et même bord droit partout, Disposition comprise, qui s'étirait sur toute la fenêtre. La barre de défilement ne décale plus les rangées par rapport à l'en-tête. Au bout des rangées, les listes, champs et raccourcis ont tous la même largeur ; les curseurs, sélecteurs et paires de champs en partagent une seconde.
 - Disposition : la fréquence se choisit dans une liste, comme la résolution, l'échelle et l'orientation, au lieu d'une rangée de boutons qui en comptait douze sur certains écrans.
 - Panneau de la zone de notification : les profils et les choix d'un écran (entrée, préréglage couleur) s'alignent en colonnes égales.
 - Un nom de profil de couleur trop long pour sa liste finit par « … » au lieu de déborder sur plusieurs lignes.
