@@ -1,6 +1,8 @@
 # Journal des modifications
 
-## Non publié
+## 2.7.0
+
+Un raccourci clavier montre maintenant son effet à l'écran, et un profil de couleur s'importe directement depuis MonitorMG. L'interface est remise d'aplomb : tous les réglages d'un écran se lisent d'un coup d'œil dans Disposition, et les longues listes se replient.
 
 ### Nouveautés
 
