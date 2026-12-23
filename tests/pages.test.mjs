@@ -85,12 +85,18 @@ before(async () => {
   throw new Error("Aperçu injoignable");
 });
 
-after(() => {
+after(async () => {
   cdp?.ws.close();
-  browser?.kill();
   server?.kill();
-  // Le navigateur peut tenir son profil un instant après sa fermeture.
-  setTimeout(() => rmSync(profile, { recursive: true, force: true, maxRetries: 5 }), 500).unref();
+  if (browser?.kill()) await new Promise((r) => browser.once("exit", r));
+  // Les processus du navigateur tiennent son profil un instant de plus. Un dossier temporaire
+  // resté là n'est pas un échec des tests.
+  for (let i = 0; i < 20 && existsSync(profile); i++) {
+    await sleep(100);
+    try {
+      rmSync(profile, { recursive: true, force: true });
+    } catch {}
+  }
 });
 
 /**

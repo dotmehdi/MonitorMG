@@ -1926,7 +1926,7 @@ option::checkmark {
   color: var(--text-2);
 }
 
-/* Colonnes égales : leur nombre (--cols) suit le plus long des noms (nameColumns). */
+/* Profils en colonnes égales : leur nombre (--cols) suit le plus long des noms (nameColumns). */
 .fly-chips {
   display: grid;
   grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
@@ -1934,8 +1934,16 @@ option::checkmark {
   padding-left: calc(20px + var(--s3));
 }
 
+/* Entrée, préréglage… : le plus de boutons possible par ligne, étirés jusqu'au bord. */
+.fly-choice .fly-chips {
+  display: flex;
+  flex-wrap: wrap;
+}
+
 .fly-chips .chip {
   position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .chip input:disabled + span {

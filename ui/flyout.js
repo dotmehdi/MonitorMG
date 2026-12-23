@@ -109,7 +109,6 @@ function choiceRow(m, sc, code) {
     }
   };
   const grid = el("div", { class: "fly-chips", role: "radiogroup", "aria-label": vcpName(code) }, ...chips);
-  grid.style.setProperty("--cols", nameColumns(chips.map((c) => c.title), 270));
   const node = el(
     "div",
     { class: "fly-choice" },
