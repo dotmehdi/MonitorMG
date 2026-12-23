@@ -102,7 +102,7 @@ function rangeInputs(id, range, label, onSave) {
     });
   const lo = field(0, range[0]);
   const hi = field(1, range[1]);
-  return el("div", { class: "range-inputs" }, lo, el("span", { text: t("à") }), hi, el("span", { text: "%" }));
+  return el("div", { class: "range-inputs pair" }, lo, el("span", { text: t("à") }), hi, el("span", { text: "%" }));
 }
 
 function ddcScreen(m) {
@@ -161,21 +161,41 @@ function ddcScreen(m) {
   const brightness = sc.vcp ?? auto;
   const codes = new Set(Object.keys(sc.caps).map(Number).filter((c) => !VCP_SYSTEM.has(c) && c !== brightness));
   for (const f of sc.features) codes.add(f.code);
-  // Une carte par famille, un réglage par ligne, ses options en retrait dessous.
-  const groups = new Map([t("Image"), t("Couleur"), t("Son"), t("Autres")].map((g) => [g, []]));
-  for (const code of [...codes].sort((a, b) => a - b)) groups.get(familyOf(code)).push(...featureRows(m, sc, code, save));
-  for (const [name, list] of groups) if (list.length) feats.push(el("h3", { class: "sub-title", text: name }), el("div", { class: "row-group" }, ...list));
-  feats.push(el("div", { class: "ddc-actions" }, el("button", { class: "btn", onclick: () => addCode(sc, save) }, icon(""), t("Ajouter un code VCP")), hasCaps(sc) && capsList(sc)));
-  out.push(el("h2", { class: "group-title", text: t("Réglages dans le panneau") }), ...feats);
+  // Un groupe repliable par famille : fermé, son titre dit les réglages activés ; ouvert, un
+  // réglage par ligne, ses options en retrait dessous.
+  const sorted = [...codes].sort((a, b) => a - b);
+  for (const [id, name] of FAMILIES) {
+    const list = sorted.filter((c) => familyOf(c) === id);
+    if (!list.length) continue;
+    const on = list.filter((c) => sc.features.some((f) => f.code === c)).map(vcpName);
+    feats.push(fold(`ddc-${id}`, t(name), on.join(", ") || t("Aucun réglage activé"), el("div", { class: "row-group" }, ...list.flatMap((c) => featureRows(m, sc, c, save)))));
+  }
+  feats.push(
+    row(
+      t("Ajouter un code VCP"),
+      t("Un réglage que l'écran n'annonce pas"),
+      el("button", { id: `da-${k}`, class: "btn", "aria-label": t("Ajouter un code VCP"), onclick: () => addCode(sc, save) }, t("Ajouter…")),
+    ),
+  );
+  if (hasCaps(sc)) feats.push(capsList(sc));
+  out.push(el("h2", { class: "group-title", text: t("Réglages dans le panneau") }), el("div", { class: "stack" }, ...feats));
   return out;
 }
 
+/** Familles de réglages, dans l'ordre de la page ; l'id retient le groupe ouvert ou fermé. */
+const FAMILIES = [
+  ["image", "Image"],
+  ["color", "Couleur"],
+  ["sound", "Son"],
+  ["other", "Autres"],
+];
+
 /** Famille d'un réglage dans la page, d'après les codes MCCS. */
 function familyOf(code) {
-  if ([0x12, 0x13, 0x6b, 0x72, 0x86, 0x87, 0xdc].includes(code)) return t("Image");
-  if ([0x0c, 0x14, 0x16, 0x18, 0x1a, 0x6c, 0x6e, 0x70, 0x8a, 0x90].includes(code)) return t("Couleur");
-  if ([0x62, 0x8d].includes(code)) return t("Son");
-  return t("Autres");
+  if ([0x12, 0x13, 0x6b, 0x72, 0x86, 0x87, 0xdc].includes(code)) return "image";
+  if ([0x0c, 0x14, 0x16, 0x18, 0x1a, 0x6c, 0x6e, 0x70, 0x8a, 0x90].includes(code)) return "color";
+  if ([0x62, 0x8d].includes(code)) return "sound";
+  return "other";
 }
 
 /**
@@ -213,7 +233,7 @@ function inputToggleRows(m, sc, k, save) {
     "button",
     {
       id: `dk-${k}`,
-      class: "btn",
+      class: "btn hotkey",
       disabled: !sc.inputs && !keys,
       "aria-label": keys ? t("Raccourci pour {0} : {1}", what, keys.join(" ")) : t("Choisir un raccourci pour {0}", what),
       onclick: async () => {
@@ -228,7 +248,7 @@ function inputToggleRows(m, sc, k, save) {
       "div",
       { class: "row" },
       el("div", { class: "row-label" }, el("span", { text: t("Bascule d'entrée par raccourci") }), el("small", { text: t("Entre deux entrées, pour un écran partagé par deux machines") })),
-      el("div", { class: "range-inputs" }, selects[0], el("span", { text: t("et") }), selects[1]),
+      el("div", { class: "range-inputs pair large" }, selects[0], el("span", { text: t("et") }), selects[1]),
     ),
     el(
       "div",
@@ -305,13 +325,13 @@ async function addCode(sc, save) {
 /** Tous les codes annoncés par l'écran, pour le diagnostic. */
 function capsList(sc) {
   const codes = Object.keys(sc.caps).map(Number).sort((a, b) => a - b);
-  return el(
-    "details",
-    { class: "caps" },
-    el("summary", { text: t("{0} codes annoncés par l'écran", codes.length) }),
+  return fold(
+    "ddc-caps",
+    t("Codes annoncés par l'écran"),
+    t("{0} codes, pour un diagnostic", codes.length),
     el(
       "dl",
-      {},
+      { class: "caps" },
       ...codes.flatMap((c) => [
         el("dt", { text: hex(c) }),
         el("dd", { text: vcpName(c) + (sc.caps[c].length ? ` : ${sc.caps[c].map((v) => vcpValueName(c, v)).join(", ")}` : "") }),

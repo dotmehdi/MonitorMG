@@ -171,7 +171,7 @@ function stepRow([min, pct]) {
     { class: "icon-btn", title: t("Retirer l'étape"), "aria-label": t("Retirer l'étape de {0}", clock(min)), onclick: () => saveSchedule({ steps: S.schedule.steps.filter((s) => s[0] !== min) }) },
     icon("\uE711"),
   );
-  return el("div", { class: "row sub" }, el("div", { class: "row-label" }, time), el("div", { class: "range-inputs" }, level, el("span", { text: "%" }), remove));
+  return el("div", { class: "row" }, el("div", { class: "row-label" }, time), el("div", { class: "range-inputs" }, level, el("span", { text: "%" }), remove));
 }
 
 function addStep() {
@@ -201,13 +201,22 @@ function renderSchedule() {
   ];
   if (on) {
     rows.push(
-      el(
-        "div",
-        { class: "row" },
-        el("div", { class: "row-label" }, el("span", { text: t("Étapes") }), el("small", { text: steps.length ? t("Chaque jour, à l'heure dite") : t("Ajoutez une heure et sa luminosité") })),
-        el("button", { id: "sched-add", class: "btn", disabled: steps.length >= SCHEDULE_MAX, onclick: addStep }, icon("\uE710"), t("Ajouter une étape")),
+      fold(
+        "steps",
+        t("Étapes"),
+        steps.map((s) => clock(s[0])).join(", ") || t("Ajoutez une heure et sa luminosité"),
+        el(
+          "div",
+          { class: "row-group" },
+          ...steps.map(stepRow),
+          row(
+            t("Nouvelle étape"),
+            t("Chaque jour, à l'heure dite"),
+            el("button", { id: "sched-add", class: "btn", "aria-label": t("Ajouter une étape"), disabled: steps.length >= SCHEDULE_MAX, onclick: addStep }, icon("\uE710"), t("Ajouter")),
+          ),
+        ),
+        true,
       ),
-      ...steps.map(stepRow),
       el(
         "label",
         { class: "row" },

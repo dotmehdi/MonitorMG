@@ -260,31 +260,17 @@ function renderInspector() {
   const rows = [
     m.brightness != null && row(t("Luminosité"), m.soft ? t("Logicielle : cet écran ne répond pas en DDC/CI, un voile l'assombrit") : null, brightnessSlider(m), true),
     own && row(t("Résolution"), null, resSelect),
-    own && m.scale && row(t("Mise à l'échelle"), t("Taille du texte et des fenêtres"), scaleSelect(m)),
     own &&
       row(
         t("Fréquence"),
-        t("Images par seconde (Hz)"),
+        t("Images par seconde"),
         el(
-          "div",
-          { class: "chips", role: "radiogroup", "aria-label": t("Fréquence de rafraîchissement") },
-          ...(cur?.rates ?? [m.hz]).map((hz) =>
-            el(
-              "label",
-              { class: "chip" },
-              el("input", {
-                type: "radio",
-                name: "hz",
-                value: hz,
-                checked: hz === m.hz,
-                onchange: () => run("set_mode", { key: m.key, w: m.w, h: m.h, hz }),
-              }),
-              el("span", { text: hz }),
-            ),
-          ),
+          "select",
+          { id: "insp-hz", "aria-label": t("Fréquence de rafraîchissement"), onchange: (e) => run("set_mode", { key: m.key, w: m.w, h: m.h, hz: Number(e.target.value) }) },
+          ...(cur?.rates ?? [m.hz]).map((hz) => el("option", { value: hz, selected: hz === m.hz, text: `${hz} Hz` })),
         ),
-        true,
       ),
+    own && m.scale && row(t("Mise à l'échelle"), t("Taille du texte et des fenêtres"), scaleSelect(m)),
     own &&
       row(
         t("Orientation"),
@@ -330,6 +316,7 @@ function colorRow(m) {
   const pick = el(
     "select",
     { id: "insp-icc", "aria-label": label, onchange: (e) => run("set_color_profile", { key: m.key, name: e.target.value || null }) },
+    el("button", {}, el("selectedcontent")),
     el("option", { value: "", selected: !chosen, text: t("Celui de Windows") }),
     ...list.map((n) => el("option", { value: n, selected: n === chosen, text: n })),
   );

@@ -54,6 +54,15 @@ function minutes(hhmm) {
   return m && Number(m[1]) < 24 && Number(m[2]) < 60 ? Number(m[1]) * 60 + Number(m[2]) : null;
 }
 
+/**
+ * Colonnes égales d'une grille de noms (texte de 12 px) : autant que le plus long le permet,
+ * de deux à quatre. Au-delà, un nom trop long est coupé. Un caractère chinois en vaut deux.
+ */
+function nameColumns(names, width) {
+  const longest = Math.max(...names.map((n) => [...n].reduce((w, c) => w + (c > "\u2E80" ? 2 : 1), 0)));
+  return clamp(Math.floor((width + 4) / (longest * 7 + 22)), 2, clamp(names.length, 2, 4));
+}
+
 const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 

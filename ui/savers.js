@@ -427,9 +427,16 @@ function runSaver(canvas, id, given, { still = false } = {}) {
   let frame = null;
   let raf = 0;
   let last = 0;
-  let stopped = false;
+  const tick = (now) => {
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
+    last = now;
+    frame(dt, w, h);
+    raf = requestAnimationFrame(tick);
+  };
   const fit = () => {
+    cancelAnimationFrame(raf);
     const r = canvas.getBoundingClientRect();
+    // Canevas caché (groupe replié) : plus rien ne tourne, sa taille retrouvée relance tout.
     if (!r.width || !r.height) return;
     const dpr = devicePixelRatio || 1;
     [w, h] = [r.width, r.height];
@@ -439,20 +446,15 @@ function runSaver(canvas, id, given, { still = false } = {}) {
     frame = s.start(ctx, o, w, h);
     // Image fixe : quelques secondes d'animation d'un coup, puis plus rien.
     if (still) for (let i = 0; i < 90; i++) frame(1 / 30, w, h);
+    else {
+      last = 0;
+      raf = requestAnimationFrame(tick);
+    }
   };
   const ro = new ResizeObserver(fit);
   ro.observe(canvas);
-  const tick = (now) => {
-    if (stopped) return;
-    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0;
-    last = now;
-    if (frame && !still) frame(dt, w, h);
-    raf = requestAnimationFrame(tick);
-  };
   fit();
-  raf = requestAnimationFrame(tick);
   return () => {
-    stopped = true;
     cancelAnimationFrame(raf);
     ro.disconnect();
   };

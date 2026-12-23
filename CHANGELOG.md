@@ -7,6 +7,14 @@
 - **Indicateur à l'écran** : quand un raccourci agit, une petite fenêtre en bas au centre de l'écran sous la souris montre l'effet, puis s'efface : niveau de luminosité (jauge et valeur), entrée choisie, éclairage nocturne allumé ou éteint, profil appliqué. Fenêtre native de Windows, sans WebView : environ 0,4 Mo de mémoire au premier affichage, puis plus rien, et aucun calcul quand elle est cachée. Désactivable dans Paramètres, Raccourcis clavier.
 - **Importer un profil de couleur** : dans l'inspecteur d'un écran (Disposition), « Importer… » à côté de la liste des profils de couleur. Le fichier `.icc` ou `.icm` choisi est vérifié (un profil d'écran, rien d'autre), installé dans Windows sans droits d'administrateur, puis associé à l'écran et retenu par MonitorMG comme les autres. Un profil déjà installé n'est jamais remplacé : un autre fichier du même nom reçoit un numéro.
 
+### Interface
+
+- **Groupes repliables** : les longues listes se réduisent à leur titre, avec leur contenu résumé dessous, comme dans les Paramètres de Windows. Dans DDC/CI, une ligne par famille (image, couleur, son, autres) dit les réglages activés ; dans Économiseur d'écran, une ligne par origine ; dans Paramètres, les étapes de luminosité, la liste des raccourcis et les options de mise à jour. MonitorMG retient ce que vous ouvrez et fermez.
+- **Des vues au même gabarit** : même largeur de contenu et même bord droit partout, Disposition comprise, qui s'étirait sur toute la fenêtre. Au bout des rangées, les listes, champs et raccourcis ont tous la même largeur ; les curseurs, sélecteurs et paires de champs en partagent une seconde.
+- Disposition : la fréquence se choisit dans une liste, comme la résolution, l'échelle et l'orientation, au lieu d'une rangée de boutons qui en comptait douze sur certains écrans.
+- Panneau de la zone de notification : les profils et les choix d'un écran (entrée, préréglage couleur) s'alignent en colonnes égales.
+- Un nom de profil de couleur trop long pour sa liste finit par « … » au lieu de déborder sur plusieurs lignes.
+
 ### Corrections
 
 - Les boîtes « Ouvrir » de MonitorMG (profil de couleur, économiseur `.scr`, image du logo) s'ouvrent à leur taille normale. Elles reprenaient la taille que Windows retient pour toutes les applications WebView2, parfois minuscule, au point de n'afficher qu'une barre de titre. MonitorMG les ouvre maintenant lui-même, rattachées à sa fenêtre.

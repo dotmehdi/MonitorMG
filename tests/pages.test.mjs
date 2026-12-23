@@ -15,7 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = fileURLToPath(new URL("..", import.meta.url));
-const PORT = 4590;
+const PORT = Number(process.env.MONITORMG_TEST_PORT ?? 4590); // un port par lancement en parallèle
 const BASE = `http://127.0.0.1:${PORT}`;
 const AXE = readFileSync(path.join(ROOT, "node_modules", "axe-core", "axe.min.js"), "utf8");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"];
@@ -161,6 +161,10 @@ async function inspect(tags, skip = []) {
       overflow.push(`bouton « ${b.textContent.trim().slice(0, 40)} » : texte plus large que lui (${b.scrollWidth} > ${b.clientWidth} px)`);
     }
   }
+  // Le choix d'une liste tient dans sa largeur (un nom libre finit par « … », voir `selectedcontent`).
+  for (const s of document.querySelectorAll("select")) {
+    if (visible(s) && (s.scrollWidth > s.clientWidth || s.scrollHeight > s.clientHeight)) overflow.push(`liste ${where(s)} : « ${s.selectedOptions[0]?.textContent} » n'y tient pas`);
+  }
   return {
     violations: res.violations.map((v) => `${v.id} (${v.impact}) : ${v.help} ; ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`),
     overflow,
@@ -181,6 +185,18 @@ async function checkMain(t, query, { size = SMALL, theme = "dark", views = VIEWS
         const r = await page.run(inspect, TAGS);
         assert.deepEqual(r.violations, [], "axe-core");
         assert.deepEqual(r.overflow, [], "débordements");
+        // Les groupes repliables cachent leurs rangées à axe-core : la vue repasse, tout ouvert.
+        const opened = await page.run(() => {
+          const shut = [...document.querySelectorAll(".view:not([hidden]) .fold:not([open])")];
+          // Retenus comme ouverts : une vue reconstruite pendant le contrôle les laisse ainsi.
+          for (const box of shut) folds[box.id] = box.open = true;
+          return shut.length;
+        });
+        if (!opened) return;
+        const o = await page.run(inspect, TAGS);
+        assert.equal(await page.run(() => document.querySelectorAll(".view:not([hidden]) .fold:not([open])").length), 0, "groupes restés ouverts");
+        assert.deepEqual(o.violations, [], "axe-core, groupes ouverts");
+        assert.deepEqual(o.overflow, [], "débordements, groupes ouverts");
       });
     }
     assert.deepEqual(page.errors, [], "erreurs de console");
@@ -253,6 +269,64 @@ const ID_ONE = { nums: [1], at: null, names: ["AORUS FO32U2"], res: "3840 × 216
 const ID_TWO = { nums: [1, 2], at: null, names: ["HP 527pq (1)", "HP 527pq (2)"], res: "2560 × 1440" };
 for (const [name, id] of [["un écran", ID_ONE], ["écrans dupliqués", ID_TWO]])
   test(`identification, ${name}`, () => checkPage("/identify.html", { size: [300, 220], init: `window.ID = ${JSON.stringify(id)};`, skip: GLANCE }));
+
+// Un groupe ouvert ou fermé d'un clic (ou au clavier, qui clique aussi) le reste quand la vue est
+// reconstruite, puis quand la fenêtre se rouvre.
+test("un groupe repliable garde son état", async () => {
+  const page = await open("/?fast=1&s=dock", { size: SMALL, theme: "dark" });
+  try {
+    const states = await page.run(async () => {
+      for (let i = 0; i < 100 && !S; i++) await new Promise((r) => setTimeout(r, 20));
+      showView("ddc");
+      const image = () => document.querySelector("#fold-ddc-image");
+      const seen = [image().open];
+      image().querySelector("summary").click();
+      renderDdc();
+      seen.push(image().open, JSON.parse(localStorage.getItem("folds"))["fold-ddc-image"]);
+      image().querySelector("summary").click();
+      renderDdc();
+      seen.push(image().open);
+      localStorage.removeItem("folds");
+      return seen;
+    });
+    assert.deepEqual(states, [false, true, true, false]);
+  } finally {
+    await page.close();
+  }
+});
+
+// L'aperçu d'un économiseur dans un groupe replié ne dessine plus ; il reprend une fois rouvert.
+test("un aperçu caché ne consomme rien", async () => {
+  const page = await open("/?fast=1&s=dock", { size: SMALL, theme: "dark" });
+  try {
+    const drawing = await page.run(async () => {
+      const box = document.body.appendChild(document.createElement("div"));
+      const canvas = box.appendChild(Object.assign(document.createElement("canvas"), { style: "display: block; width: 200px; height: 100px" }));
+      let calls = 0;
+      const raf = window.requestAnimationFrame;
+      window.requestAnimationFrame = (f) => (calls++, raf.call(window, f));
+      const busy = async () => {
+        await new Promise((r) => setTimeout(r, 100));
+        calls = 0;
+        await new Promise((r) => setTimeout(r, 200));
+        return calls > 0;
+      };
+      const stop = runSaver(canvas, "logo", {});
+      const seen = [await busy()];
+      box.hidden = true;
+      seen.push(await busy());
+      box.hidden = false;
+      seen.push(await busy());
+      stop();
+      seen.push(await busy());
+      window.requestAnimationFrame = raf;
+      return seen;
+    });
+    assert.deepEqual(drawing, [true, false, true, false]);
+  } finally {
+    await page.close();
+  }
+});
 
 // Le contrôle lui-même : une rangée trop large et un bouton trop étroit sont bien vus.
 test("les débordements sont détectés", async () => {

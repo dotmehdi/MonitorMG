@@ -25,6 +25,17 @@ test("une tuile lâchée près d'un écran s'aimante contre son bord, sans cheva
   assert.ok(!ui("overlaps")({ ...out, w: 1920, h: 1080 }, main));
 });
 
+test("grille de noms : autant de colonnes que le plus long le permet, de deux à quatre", () => {
+  const columns = page()("nameColumns");
+  assert.equal(columns(["Aorus", "DS", "BenQ", "HP-DS", "DS (Mirror)", "HP (Centre)", "HP DS", "HP (Droit)"], 302), 3);
+  assert.equal(columns(["VGA 1", "DVI 1", "DisplayPort 1", "HDMI 1"], 270), 2);
+  assert.equal(columns(["1", "2", "3", "4", "5"], 302), 4);
+  assert.equal(columns(["Présentation dans la grande salle"], 302), 2);
+  // Un caractère chinois occupe la place de deux lettres.
+  assert.equal(columns(["Bureaux", "Ici", "Là"], 302), 3);
+  assert.equal(columns(["会议室演示配置", "家", "办"], 302), 2);
+});
+
 test("envoi au fil du glissement : une requête à la fois, la dernière valeur gagne", async () => {
   const latest = page()("latest");
   const sent = [];

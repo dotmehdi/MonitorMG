@@ -115,7 +115,7 @@ function renderNight() {
         row(
           t("Heures"),
           t("Chaque jour, l'éclairage s'allume à la première heure et s'éteint à la seconde"),
-          el("span", { class: "range-inputs" }, time("night-start", n.start, t("Allumer à"), "start"), el("span", { text: t("à") }), time("night-end", n.end, t("Éteindre à"), "end")),
+          el("span", { class: "range-inputs pair large" }, time("night-start", n.start, t("Allumer à"), "start"), el("span", { text: t("à") }), time("night-end", n.end, t("Éteindre à"), "end")),
         ),
       n.schedule &&
         n.sun &&

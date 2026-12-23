@@ -145,6 +145,39 @@ function row(label, hint, control, wide = false) {
 
 const switchInput = (id, checked, label, onchange) => el("input", { id, type: "checkbox", role: "switch", class: "switch", "aria-label": label, checked, onchange });
 
+/**
+ * Groupes repliables ouverts ou fermés par l'utilisateur, par id : les vues sont reconstruites
+ * à chaque rafraîchissement et la fenêtre à chaque ouverture, l'état vit donc hors de la page.
+ */
+let folds = {};
+try {
+  folds = JSON.parse(localStorage.getItem("folds")) ?? {};
+} catch {
+  // Stockage indisponible ou illisible : chaque groupe garde son état de départ.
+}
+document.addEventListener("click", (e) => {
+  // Entrée et Espace passent aussi par un clic ; `open` ne change qu'après lui.
+  const box = e.target.closest?.(".fold > summary")?.parentElement;
+  if (!box) return;
+  folds[box.id] = !box.open;
+  try {
+    localStorage.setItem("folds", JSON.stringify(folds));
+  } catch {
+    // L'état tient alors jusqu'à la fermeture de la fenêtre.
+  }
+});
+for (const box of document.querySelectorAll(".fold")) box.open = folds[box.id] ?? false;
+
+/** Groupe repliable : un titre, ce qu'il contient en une ligne, puis ses rangées. */
+function fold(id, title, hint, content, open = false) {
+  return el(
+    "details",
+    { id: `fold-${id}`, class: "fold", open: folds[`fold-${id}`] ?? open },
+    el("summary", { id: `fold-${id}-head`, class: "row" }, el("span", { class: "row-label" }, el("span", { text: title }), hint && el("small", { text: hint })), icon("\uE70D")),
+    content,
+  );
+}
+
 /** Réglages du panneau de la zone de notification (vues DDC/CI, Éclairage nocturne, Paramètres). */
 const savePanel = (patch) => run("set_panel", { panel: { ...S.panel, ...patch } });
 

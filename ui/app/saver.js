@@ -122,7 +122,7 @@ function builtinPanel(s) {
   }
   const note = s.note && el("p", { class: "hint", text: t(s.note) });
   queueMicrotask(restart);
-  return el("div", { class: "saver-panel" }, canvas, el("div", { class: "stack" }, ...rows), note);
+  return el("div", { class: "saver-panel" }, canvas, el("div", {}, ...rows), note);
 }
 
 /** Image du logo, choisie dans la boîte « Ouvrir » de MonitorMG et gardée en data URL
@@ -179,7 +179,7 @@ function libraryRow(choice, name, credit, actions) {
   const id = `saver-pick-${choice.replace(/[^\w-]/g, "_")}`;
   return el(
     "div",
-    { class: "row saver-item" + (V.current === choice ? " current" : "") },
+    { class: "row" },
     el(
       "label",
       { class: "row-label saver-pick", for: id },
@@ -229,6 +229,9 @@ function renderSaver(force = false) {
   const timeouts = [...new Set([...TIMEOUTS.filter((s) => s !== 0), V.timeout])].filter((s) => s >= 60).sort((a, b) => a - b);
   const when = V.active ? t("{0}, après {1} sans activité", saverName(V.current), durationText(V.timeout)) : t("Aucun économiseur ne se lance");
 
+  // Un groupe repliable par origine, ses noms en résumé ; ouvert d'office s'il contient le choix en cours.
+  const group = (kind, title, names, rows) => rows.length > 0 && fold(`saver-${kind}`, title, names.join(", "), el("div", { class: "row-group" }, ...rows), V.current.startsWith(`${kind}:`));
+
   box.replaceChildren(
     ...[
       el("h2", { class: "group-title", text: t("Réglages de Windows") }),
@@ -262,15 +265,12 @@ function renderSaver(force = false) {
       ),
       el("h2", { class: "group-title", id: "saver-lib-title", text: t("Bibliothèque") }),
       other,
-      el("h3", { class: "saver-sub", text: "MonitorMG" }),
-      el("div", { class: "stack" }, ...builtinRows),
-      el("h3", { class: "saver-sub", text: "Windows" }),
-      el("div", { class: "stack" }, ...windowsRows),
-      el("h3", { class: "saver-sub", text: t("Ajoutés") }),
       el(
         "div",
         { class: "stack" },
-        ...userRows,
+        group("builtin", "MonitorMG", SAVERS.map((s) => t(s.name)), builtinRows),
+        group("windows", "Windows", V.windows.map(([, name]) => name), windowsRows),
+        group("user", t("Ajoutés"), V.library.map((i) => i.name), userRows),
         row(
           t("Ajouter un économiseur"),
           t("Un fichier .scr, copié dans la bibliothèque. C'est un programme : n'ajoutez que ceux d'une source sûre, et citez leur auteur."),

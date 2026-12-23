@@ -98,7 +98,7 @@ function choiceRow(m, sc, code) {
         set(current);
       }
     });
-    return el("label", { class: "chip" }, input, el("span", { text: vcpValueName(code, v) }));
+    return el("label", { class: "chip", title: vcpValueName(code, v) }, input, el("span", { text: vcpValueName(code, v) }));
   });
   const set = (v) => {
     current = v;
@@ -108,11 +108,13 @@ function choiceRow(m, sc, code) {
       i.checked = Number(i.value) === v;
     }
   };
+  const grid = el("div", { class: "fly-chips", role: "radiogroup", "aria-label": vcpName(code) }, ...chips);
+  grid.style.setProperty("--cols", nameColumns(chips.map((c) => c.title), 270));
   const node = el(
     "div",
     { class: "fly-choice" },
     el("div", { class: "fly-choice-head" }, el("span", { class: "fly-icon i", "aria-hidden": "true", text: vcpIcon(code) }), el("span", { class: "fly-label", text: vcpName(code) })),
-    el("div", { class: "fly-chips", role: "radiogroup", "aria-label": vcpName(code) }, ...chips),
+    grid,
     hint,
   );
   return { node, set };
@@ -243,12 +245,14 @@ function render() {
 
   const profiles = S.profiles;
   $("#foot").hidden = !profiles.length;
+  if (profiles.length) $("#profiles").style.setProperty("--cols", nameColumns(profiles.map((p) => p.name), 302));
   $("#profiles").replaceChildren(
     ...profiles.map((p) =>
       el("button", {
         class: "fly-profile",
         "aria-pressed": String(p.active),
         text: p.name,
+        title: p.name,
         onclick: async () => {
           say(t("Application en cours…"));
           try {
